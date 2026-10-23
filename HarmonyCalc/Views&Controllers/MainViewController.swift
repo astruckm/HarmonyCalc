@@ -27,6 +27,7 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
     private(set) var audioOnOff = UIButton(type: .custom)
     private(set) var reset = UIButton(type: .system)
     private let playButton = UIButton(type: .system)
+    private let settingsButton = UIButton(type: .system)
     private(set) var piano = PianoView()
 
     private let collectionsStack = UIStackView()
@@ -38,6 +39,7 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
     private let primeFormStack = UIStackView()
     private let controlsStack = UIStackView()
 
+    private var settingsTopConstraint: NSLayoutConstraint?
     private var collectionsTopConstraint: NSLayoutConstraint?
     private var collectionsHeightConstraint: NSLayoutConstraint?
     private var pianoTopConstraint: NSLayoutConstraint?
@@ -213,6 +215,10 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
         audioOnOff.setImage(audioOff, for: .normal)
         playButton.tintColor = .black
         playButton.setImage(UIImage(named: "Black Play Button 1x"), for: .normal)
+        settingsButton.tintColor = .black
+        settingsButton.setImage(UIImage(systemName: "gearshape"), for: .normal)
+        settingsButton.accessibilityLabel = "Settings"
+        settingsButton.translatesAutoresizingMaskIntoConstraints = false
 
         configureStack(chordStack, axis: .horizontal, distribution: .fillEqually, spacing: 10, arranged: [chordButton, chord])
         configureStack(inversionStack, axis: .horizontal, distribution: .fillEqually, spacing: 10, arranged: [inversionButton, inversion])
@@ -226,6 +232,7 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
         // Top to bottom: chord/set labels, piano, note names, controls — keeps the keyboard in thumb reach
         piano.translatesAutoresizingMaskIntoConstraints = false
         noteName.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(settingsButton)
         view.addSubview(collectionsStack)
         view.addSubview(piano)
         view.addSubview(noteName)
@@ -243,7 +250,8 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
     private func activateConstraints() {
         let safeArea = view.safeAreaLayoutGuide
 
-        let collectionsTop = collectionsStack.topAnchor.constraint(equalTo: safeArea.topAnchor, constant: 20)
+        let settingsTop = settingsButton.topAnchor.constraint(equalTo: safeArea.topAnchor, constant: 8)
+        let collectionsTop = collectionsStack.topAnchor.constraint(equalTo: settingsButton.bottomAnchor, constant: 8)
         let collectionsHeight = collectionsStack.heightAnchor.constraint(equalToConstant: 141.5)
         let pianoTop = piano.topAnchor.constraint(equalTo: collectionsStack.bottomAnchor, constant: 12)
         // Minimum only: the piano absorbs any leftover vertical space
@@ -259,6 +267,11 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
         let playWidth = playButton.widthAnchor.constraint(lessThanOrEqualToConstant: 40)
 
         NSLayoutConstraint.activate([
+            controlsStack.trailingAnchor.constraint(equalTo: settingsButton.trailingAnchor),
+            settingsTop,
+            settingsButton.widthAnchor.constraint(equalToConstant: 44),
+            settingsButton.heightAnchor.constraint(equalToConstant: 44),
+
             collectionsStack.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             collectionsStack.leadingAnchor.constraint(equalTo: controlsStack.leadingAnchor),
             collectionsTop,
@@ -285,6 +298,7 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
             playWidth
         ])
 
+        settingsTopConstraint = settingsTop
         collectionsTopConstraint = collectionsTop
         collectionsHeightConstraint = collectionsHeight
         pianoTopConstraint = pianoTop
@@ -309,6 +323,7 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
         audioOnOff.addTarget(self, action: #selector(audioOnOff(_:)), for: .touchUpInside)
         playButton.addTarget(self, action: #selector(playChord(_:)), for: .touchUpInside)
         reset.addTarget(self, action: #selector(resetNotes(_:)), for: .touchUpInside)
+        settingsButton.addTarget(self, action: #selector(showSettings(_:)), for: .touchUpInside)
     }
 
     private func applyTraitBasedLayout() {
@@ -345,7 +360,10 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
             collectionsStack.distribution = .fill
         }
 
-        collectionsTopConstraint?.constant = isRegular ? 40 : 20
+        settingsTopConstraint?.constant = isRegular ? 20 : (compactHeight ? 0 : 8)
+        collectionsTopConstraint?.constant = isRegular ? 20 : (compactHeight ? 0 : 8)
+        let settingsSymbolSize: CGFloat = isRegular ? 30 : 22
+        settingsButton.setPreferredSymbolConfiguration(UIImage.SymbolConfiguration(pointSize: settingsSymbolSize), forImageIn: .normal)
         collectionsHeightConstraint?.constant = compactHeight ? 75 : (isRegular ? 228 : 141.5)
         pianoTopConstraint?.constant = compactHeight ? 5 : (isRegular ? 40 : 12)
         pianoHeightConstraint?.constant = compactHeight ? 124 : (isPhonePortrait ? 144 : 192)
@@ -403,6 +421,9 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
     //*****************************************
     //MARK: Actions
     //*****************************************
+    @objc func showSettings(_ sender: UIButton) {
+    }
+
     @objc func audioOnOff(_ sender: UIButton) {
         let audioOnOrOffImage = audioIsOn ? audioOff : audioOn
         audioOnOff.setImage(audioOnOrOffImage, for: .normal)
