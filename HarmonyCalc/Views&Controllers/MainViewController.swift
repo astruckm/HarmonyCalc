@@ -29,7 +29,6 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
     private let playButton = UIButton(type: .system)
     private(set) var piano = PianoView()
 
-    private let labelsStack = UIStackView()
     private let collectionsStack = UIStackView()
     private let tonalStack = UIStackView()
     private let atonalStack = UIStackView()
@@ -39,11 +38,12 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
     private let primeFormStack = UIStackView()
     private let controlsStack = UIStackView()
 
+    private var collectionsTopConstraint: NSLayoutConstraint?
+    private var collectionsHeightConstraint: NSLayoutConstraint?
     private var pianoTopConstraint: NSLayoutConstraint?
     private var pianoHeightConstraint: NSLayoutConstraint?
+    private var noteNameTopConstraint: NSLayoutConstraint?
     private var noteNameHeightConstraint: NSLayoutConstraint?
-    private var labelsStackTopConstraint: NSLayoutConstraint?
-    private var labelsStackHeightConstraint: NSLayoutConstraint?
     private var controlsTopConstraint: NSLayoutConstraint?
     private var controlsLeadingConstraint: NSLayoutConstraint?
     private var controlsTrailingConstraint: NSLayoutConstraint?
@@ -221,12 +221,14 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
         configureStack(tonalStack, axis: .vertical, distribution: .fillEqually, spacing: 3, arranged: [chordStack, inversionStack])
         configureStack(atonalStack, axis: .vertical, distribution: .fillEqually, spacing: 3, arranged: [normalFormStack, primeFormStack])
         configureStack(collectionsStack, axis: .vertical, distribution: .fill, spacing: 3, arranged: [tonalStack, atonalStack])
-        configureStack(labelsStack, axis: .vertical, distribution: .fill, spacing: 5, arranged: [noteName, collectionsStack])
         configureStack(controlsStack, axis: .horizontal, distribution: .equalCentering, spacing: 20, arranged: [flatSharp, audioOnOff, playButton, reset])
 
+        // Top to bottom: chord/set labels, piano, note names, controls — keeps the keyboard in thumb reach
         piano.translatesAutoresizingMaskIntoConstraints = false
+        noteName.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(collectionsStack)
         view.addSubview(piano)
-        view.addSubview(labelsStack)
+        view.addSubview(noteName)
         view.addSubview(controlsStack)
     }
 
@@ -241,12 +243,14 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
     private func activateConstraints() {
         let safeArea = view.safeAreaLayoutGuide
 
-        let pianoTop = piano.topAnchor.constraint(equalTo: safeArea.topAnchor, constant: 20)
+        let collectionsTop = collectionsStack.topAnchor.constraint(equalTo: safeArea.topAnchor, constant: 20)
+        let collectionsHeight = collectionsStack.heightAnchor.constraint(equalToConstant: 141.5)
+        let pianoTop = piano.topAnchor.constraint(equalTo: collectionsStack.bottomAnchor, constant: 12)
+        // Minimum only: the piano absorbs any leftover vertical space
         let pianoHeight = piano.heightAnchor.constraint(greaterThanOrEqualToConstant: 192)
+        let noteNameTop = noteName.topAnchor.constraint(equalTo: piano.bottomAnchor, constant: 5)
         let noteNameHeight = noteName.heightAnchor.constraint(equalToConstant: 33.5)
-        let labelsStackTop = labelsStack.topAnchor.constraint(equalTo: piano.bottomAnchor, constant: 12)
-        let labelsStackHeight = labelsStack.heightAnchor.constraint(equalToConstant: 180)
-        let controlsTop = controlsStack.topAnchor.constraint(equalTo: labelsStack.bottomAnchor, constant: 15)
+        let controlsTop = controlsStack.topAnchor.constraint(equalTo: noteName.bottomAnchor, constant: 15)
         let controlsLeading = controlsStack.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor, constant: 20)
         let controlsTrailing = safeArea.trailingAnchor.constraint(equalTo: controlsStack.trailingAnchor, constant: 20)
         let controlsBottom = safeArea.bottomAnchor.constraint(equalTo: controlsStack.bottomAnchor, constant: 10)
@@ -255,17 +259,21 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
         let playWidth = playButton.widthAnchor.constraint(lessThanOrEqualToConstant: 40)
 
         NSLayoutConstraint.activate([
+            collectionsStack.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            collectionsStack.leadingAnchor.constraint(equalTo: controlsStack.leadingAnchor),
+            collectionsTop,
+            collectionsHeight,
+            atonalStack.heightAnchor.constraint(equalTo: tonalStack.heightAnchor),
+
             piano.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor, constant: 20),
             safeArea.trailingAnchor.constraint(equalTo: piano.trailingAnchor, constant: 20),
             pianoTop,
             pianoHeight,
 
+            noteName.leadingAnchor.constraint(equalTo: piano.leadingAnchor),
+            noteName.trailingAnchor.constraint(equalTo: piano.trailingAnchor),
+            noteNameTop,
             noteNameHeight,
-            labelsStack.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            labelsStack.leadingAnchor.constraint(equalTo: controlsStack.leadingAnchor),
-            labelsStackTop,
-            labelsStackHeight,
-            atonalStack.heightAnchor.constraint(equalTo: tonalStack.heightAnchor),
 
             controlsStack.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             controlsLeading,
@@ -277,11 +285,12 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
             playWidth
         ])
 
+        collectionsTopConstraint = collectionsTop
+        collectionsHeightConstraint = collectionsHeight
         pianoTopConstraint = pianoTop
         pianoHeightConstraint = pianoHeight
+        noteNameTopConstraint = noteNameTop
         noteNameHeightConstraint = noteNameHeight
-        labelsStackTopConstraint = labelsStackTop
-        labelsStackHeightConstraint = labelsStackHeight
         controlsTopConstraint = controlsTop
         controlsLeadingConstraint = controlsLeading
         controlsTrailingConstraint = controlsTrailing
@@ -321,7 +330,6 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
         flatSharp.titleLabel?.font = UIFont.systemFont(ofSize: controlFontSize)
         reset.titleLabel?.font = UIFont.systemFont(ofSize: controlFontSize)
 
-        labelsStack.spacing = isRegular ? 20 : 5
         tonalStack.spacing = isRegular ? 10 : 3
         atonalStack.spacing = isRegular ? 10 : 3
         let innerSpacing: CGFloat = compactWidth ? 5 : 10
@@ -337,11 +345,12 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
             collectionsStack.distribution = .fill
         }
 
-        pianoTopConstraint?.constant = isRegular ? 40 : 20
+        collectionsTopConstraint?.constant = isRegular ? 40 : 20
+        collectionsHeightConstraint?.constant = compactHeight ? 75 : (isRegular ? 228 : 141.5)
+        pianoTopConstraint?.constant = compactHeight ? 5 : (isRegular ? 40 : 12)
         pianoHeightConstraint?.constant = compactHeight ? 124 : (isPhonePortrait ? 144 : 192)
+        noteNameTopConstraint?.constant = isRegular ? 20 : 5
         noteNameHeightConstraint?.constant = isRegular ? 52 : (isCompact ? 24 : 33.5)
-        labelsStackTopConstraint?.constant = compactHeight ? 5 : (isRegular ? 40 : 12)
-        labelsStackHeightConstraint?.constant = compactHeight ? 104 : (isRegular ? 300 : 180)
         controlsTopConstraint?.constant = isRegular ? 40 : 15
         controlsLeadingConstraint?.constant = compactHeight ? 40 : (isRegular ? 120 : 20)
         controlsTrailingConstraint?.constant = compactHeight ? 40 : (isRegular ? 120 : 20)
@@ -380,7 +389,7 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
 
         let controller = vc.popoverPresentationController
         controller?.delegate = self
-        controller?.permittedArrowDirections = .down
+        controller?.permittedArrowDirections = .up
         controller?.sourceView = button
         controller?.sourceRect = button.bounds
 
