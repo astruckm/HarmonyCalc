@@ -16,12 +16,22 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
     private(set) var inversionButton = UIButton(type: .system)
     private(set) var normalFormButton = UIButton(type: .system)
     private(set) var primeFormButton = UIButton(type: .system)
+    private(set) var forteNameButton = UIButton(type: .system)
+    private(set) var intervalVectorButton = UIButton(type: .system)
 
     private(set) var noteName = UILabel()
     private(set) var chord = UILabel()
     private(set) var inversion = UILabel()
     private(set) var normalForm = UILabel()
     private(set) var primeForm = UILabel()
+    private(set) var forteName = UILabel()
+    private(set) var intervalVector = UILabel()
+    private let setTheoryHeader = UILabel()
+    private let sectionDivider = UIView()
+
+    /// Chips for the analysis's alternative chord readings
+    private let alternativesScroll = UIScrollView()
+    private(set) var alternativesStack = UIStackView()
 
     private(set) var flatSharp = UIButton(type: .system)
     private(set) var audioOnOff = UIButton(type: .custom)
@@ -33,19 +43,25 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
     private let collectionsStack = UIStackView()
     private let tonalStack = UIStackView()
     private let atonalStack = UIStackView()
+    private let notesRow = UIStackView()
+    private let chordRow = UIStackView()
+    private let tonalSpacer = UIView()
+    private let setTheoryRow = UIStackView()
+    private let setTheoryRow2 = UIStackView()
+    private let setTheorySpacer = UIView()
     private let chordStack = UIStackView()
     private let inversionStack = UIStackView()
     private let normalFormStack = UIStackView()
     private let primeFormStack = UIStackView()
+    private let forteNameStack = UIStackView()
+    private let intervalVectorStack = UIStackView()
     private let controlsStack = UIStackView()
 
     private var settingsTopConstraint: NSLayoutConstraint?
     private var collectionsTopConstraint: NSLayoutConstraint?
-    private var collectionsHeightConstraint: NSLayoutConstraint?
+    private var alternativesHeightConstraint: NSLayoutConstraint?
     private var pianoTopConstraint: NSLayoutConstraint?
     private var pianoHeightConstraint: NSLayoutConstraint?
-    private var noteNameTopConstraint: NSLayoutConstraint?
-    private var noteNameHeightConstraint: NSLayoutConstraint?
     private var controlsTopConstraint: NSLayoutConstraint?
     private var controlsLeadingConstraint: NSLayoutConstraint?
     private var controlsTrailingConstraint: NSLayoutConstraint?
@@ -53,6 +69,10 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
     private var controlsHeightConstraint: NSLayoutConstraint?
     private var audioWidthConstraint: NSLayoutConstraint?
     private var playWidthConstraint: NSLayoutConstraint?
+
+    private var usesSingleRowLayout: Bool? // nil until first arranged
+    private var chipFontSize: CGFloat = 16
+    private var setTheoryMinWidths: [(constraint: NSLayoutConstraint, sample: String)] = []
 
     //*****************************************
     //MARK: Properties
@@ -158,6 +178,12 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
         audioOnOff.setImage(audioImage, for: .normal)
 
         applyTraitBasedLayout()
+        updateCollectionRowsLayout()
+    }
+
+    override func viewWillLayoutSubviews() {
+        super.viewWillLayoutSubviews()
+        updateCollectionRowsLayout()
     }
 
     override func viewDidLayoutSubviews() {
@@ -190,20 +216,46 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
     //MARK: View setup
     //*****************************************
     private func buildViewHierarchy() {
-        chordButton.setTitle("Chord:", for: .normal)
-        inversionButton.setTitle("Inversion:", for: .normal)
-        normalFormButton.setTitle("Normal:", for: .normal)
-        primeFormButton.setTitle("Prime:", for: .normal)
-        for button in [chordButton, inversionButton, normalFormButton, primeFormButton] {
-            button.setTitleColor(.black, for: .normal)
+        chordButton.setTitle("Chord", for: .normal)
+        inversionButton.setTitle("Inversion", for: .normal)
+        normalFormButton.setTitle("Normal", for: .normal)
+        primeFormButton.setTitle("Prime", for: .normal)
+        forteNameButton.setTitle("Forte", for: .normal)
+        intervalVectorButton.setTitle("Vector", for: .normal)
+        for button in captionButtons {
+            button.setTitleColor(.gray, for: .normal)
             button.contentHorizontalAlignment = .leading
-            button.titleLabel?.lineBreakMode = .byTruncatingMiddle
+            button.setContentHuggingPriority(.required, for: .horizontal)
+            button.setContentCompressionResistancePriority(.required, for: .horizontal)
         }
 
-        noteName.textAlignment = .center
-        for label in [noteName, chord, inversion, normalForm, primeForm] {
+        noteName.textColor = .black
+        noteName.text = " "
+        noteName.adjustsFontSizeToFitWidth = true
+        noteName.minimumScaleFactor = 0.6
+        noteName.setContentHuggingPriority(.required, for: .horizontal)
+        noteName.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
+        for label in valueLabels {
             label.textColor = .black
+            label.text = " "
+            // Long normal forms (up to 7 pitch classes) shrink rather than truncate
+            label.adjustsFontSizeToFitWidth = true
+            label.minimumScaleFactor = 0.5
         }
+
+        setTheoryHeader.attributedText = NSAttributedString(string: "SET THEORY", attributes: [.kern: 1.0])
+        setTheoryHeader.textColor = .gray
+        setTheoryHeader.setContentHuggingPriority(.required, for: .horizontal)
+        setTheoryHeader.setContentCompressionResistancePriority(.required, for: .horizontal)
+        sectionDivider.backgroundColor = UIColor(white: 0, alpha: 0.15)
+        for spacer in [tonalSpacer, setTheorySpacer] {
+            spacer.setContentHuggingPriority(UILayoutPriority(1), for: .horizontal)
+        }
+
+        alternativesScroll.showsHorizontalScrollIndicator = false
+        alternativesScroll.translatesAutoresizingMaskIntoConstraints = false
+        configureStack(alternativesStack, axis: .horizontal, distribution: .fill, spacing: 8, arranged: [])
+        alternativesScroll.addSubview(alternativesStack)
 
         flatSharp.setTitle("♯ / ♭", for: .normal)
         reset.setTitle("Clear", for: .normal)
@@ -220,23 +272,83 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
         settingsButton.accessibilityLabel = "Settings"
         settingsButton.translatesAutoresizingMaskIntoConstraints = false
 
-        configureStack(chordStack, axis: .horizontal, distribution: .fillEqually, spacing: 10, arranged: [chordButton, chord])
-        configureStack(inversionStack, axis: .horizontal, distribution: .fillEqually, spacing: 10, arranged: [inversionButton, inversion])
-        configureStack(normalFormStack, axis: .horizontal, distribution: .fillEqually, spacing: 10, arranged: [normalFormButton, normalForm])
-        configureStack(primeFormStack, axis: .horizontal, distribution: .fillEqually, spacing: 10, arranged: [primeFormButton, primeForm])
-        configureStack(tonalStack, axis: .vertical, distribution: .fillEqually, spacing: 3, arranged: [chordStack, inversionStack])
-        configureStack(atonalStack, axis: .vertical, distribution: .fillEqually, spacing: 3, arranged: [normalFormStack, primeFormStack])
-        configureStack(collectionsStack, axis: .vertical, distribution: .fill, spacing: 3, arranged: [tonalStack, atonalStack])
+        let pairs: [(UIStackView, UIButton, UILabel)] = [
+            (chordStack, chordButton, chord),
+            (inversionStack, inversionButton, inversion),
+            (normalFormStack, normalFormButton, normalForm),
+            (primeFormStack, primeFormButton, primeForm),
+            (forteNameStack, forteNameButton, forteName),
+            (intervalVectorStack, intervalVectorButton, intervalVector)
+        ]
+        for (stack, button, label) in pairs {
+            configureStack(stack, axis: .horizontal, distribution: .fill, spacing: 6, arranged: [button, label])
+            stack.alignment = .center
+        }
+        // Rows are filled by arrangeCollectionRows(singleRow:)
+        for stack in [notesRow, chordRow, setTheoryRow, setTheoryRow2] {
+            configureStack(stack, axis: .horizontal, distribution: .fill, spacing: 16, arranged: [])
+        }
+        configureStack(tonalStack, axis: .vertical, distribution: .fill, spacing: 6, arranged: [])
+        configureStack(atonalStack, axis: .vertical, distribution: .fill, spacing: 6, arranged: [])
+        configureStack(collectionsStack, axis: .vertical, distribution: .fill, spacing: 10, arranged: [tonalStack, sectionDivider, atonalStack])
         configureStack(controlsStack, axis: .horizontal, distribution: .equalCentering, spacing: 20, arranged: [flatSharp, audioOnOff, playButton, reset])
 
-        // Top to bottom: chord/set labels, piano, note names, controls — keeps the keyboard in thumb reach
         piano.translatesAutoresizingMaskIntoConstraints = false
-        noteName.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(settingsButton)
         view.addSubview(collectionsStack)
         view.addSubview(piano)
-        view.addSubview(noteName)
         view.addSubview(controlsStack)
+    }
+
+    private var captionButtons: [UIButton] {
+        [chordButton, inversionButton, normalFormButton, primeFormButton, forteNameButton, intervalVectorButton]
+    }
+
+    private var valueLabels: [UILabel] {
+        [chord, inversion, normalForm, primeForm, forteName, intervalVector]
+    }
+
+    private func updateCollectionRowsLayout() {
+        let isRegular = traitCollection.verticalSizeClass == .regular && traitCollection.horizontalSizeClass == .regular
+        // Single rows fit in phone landscape, but at iPad font sizes only on the widest landscape screens
+        // (e.g. 13" iPad Pro); elsewhere use a 2-column grid
+        let margins = view.safeAreaInsets.left + view.safeAreaInsets.right + 2 * (controlsLeadingConstraint?.constant ?? 0)
+        let singleRow = traitCollection.verticalSizeClass == .compact
+            || (isRegular && view.bounds.width - margins >= 1050)
+        arrangeCollectionRows(singleRow: singleRow)
+    }
+
+    private func arrangeCollectionRows(singleRow: Bool) {
+        guard singleRow != usesSingleRowLayout else { return }
+        usesSingleRowLayout = singleRow
+
+        if singleRow {
+            // D, F, A, B   [Dm6]   Chord  Bø7   Inversion  1st
+            // SET THEORY   Normal [9,E,2,5]   Prime (0258)   Forte 4-27   Vector ⟨012111⟩
+            setArranged(chordRow, [noteName, alternativesScroll, chordStack, inversionStack, tonalSpacer], distribution: .fill, alignment: .center)
+            setArranged(tonalStack, [chordRow])
+            setArranged(setTheoryRow, [setTheoryHeader, normalFormStack, primeFormStack, forteNameStack, intervalVectorStack, setTheorySpacer], distribution: .fill, alignment: .firstBaseline)
+            setArranged(atonalStack, [setTheoryRow])
+        } else {
+            // D, F, A, B   [Dm6]
+            // Chord  Bø7          Inversion  1st
+            // SET THEORY
+            // Normal [9,E,2,5]    Prime (0258)
+            // Forte 4-27          Vector ⟨012111⟩
+            setArranged(chordRow, [chordStack, inversionStack], distribution: .fillEqually, alignment: .firstBaseline)
+            setArranged(notesRow, [noteName, alternativesScroll, tonalSpacer], distribution: .fill, alignment: .center)
+            setArranged(tonalStack, [notesRow, chordRow])
+            setArranged(setTheoryRow, [normalFormStack, primeFormStack], distribution: .fillEqually, alignment: .firstBaseline)
+            setArranged(setTheoryRow2, [forteNameStack, intervalVectorStack], distribution: .fillEqually, alignment: .firstBaseline)
+            setArranged(atonalStack, [setTheoryHeader, setTheoryRow, setTheoryRow2])
+        }
+    }
+
+    private func setArranged(_ stack: UIStackView, _ views: [UIView], distribution: UIStackView.Distribution = .fill, alignment: UIStackView.Alignment = .fill) {
+        stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        stack.distribution = distribution
+        stack.alignment = alignment
+        views.forEach { stack.addArrangedSubview($0) }
     }
 
     private func configureStack(_ stack: UIStackView, axis: NSLayoutConstraint.Axis, distribution: UIStackView.Distribution, spacing: CGFloat, arranged: [UIView]) {
@@ -252,13 +364,19 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
 
         let settingsTop = settingsButton.topAnchor.constraint(equalTo: safeArea.topAnchor, constant: 8)
         let collectionsTop = collectionsStack.topAnchor.constraint(equalTo: settingsButton.bottomAnchor, constant: 8)
-        let collectionsHeight = collectionsStack.heightAnchor.constraint(equalToConstant: 141.5)
+        let alternativesHeight = alternativesScroll.heightAnchor.constraint(equalToConstant: 34)
         let pianoTop = piano.topAnchor.constraint(equalTo: collectionsStack.bottomAnchor, constant: 12)
-        // Minimum only: the piano absorbs any leftover vertical space
+        // Minimum only: the piano absorbs any leftover vertical space. Below label compression resistance
+        // so on short screens (e.g. iPad mini landscape) the piano shrinks rather than clipping labels
         let pianoHeight = piano.heightAnchor.constraint(greaterThanOrEqualToConstant: 192)
-        let noteNameTop = noteName.topAnchor.constraint(equalTo: piano.bottomAnchor, constant: 5)
-        let noteNameHeight = noteName.heightAnchor.constraint(equalToConstant: 33.5)
-        let controlsTop = controlsStack.topAnchor.constraint(equalTo: noteName.bottomAnchor, constant: 15)
+        pianoHeight.priority = UILayoutPriority(700)
+        let controlsTop = controlsStack.topAnchor.constraint(equalTo: piano.bottomAnchor, constant: 15)
+        // Chips hug their content so the rest of the row stays put; they scroll once the row runs out of room
+        let alternativesHug = alternativesScroll.widthAnchor.constraint(equalTo: alternativesStack.widthAnchor)
+        alternativesHug.priority = .defaultLow
+        // An empty stack has no intrinsic width; without this it (and the scroll view) grows to fill the row
+        let alternativesCollapse = alternativesStack.widthAnchor.constraint(equalToConstant: 0)
+        alternativesCollapse.priority = UILayoutPriority(200)
         let controlsLeading = controlsStack.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor, constant: 20)
         let controlsTrailing = safeArea.trailingAnchor.constraint(equalTo: controlsStack.trailingAnchor, constant: 20)
         let controlsBottom = safeArea.bottomAnchor.constraint(equalTo: controlsStack.bottomAnchor, constant: 10)
@@ -275,18 +393,21 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
             collectionsStack.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             collectionsStack.leadingAnchor.constraint(equalTo: controlsStack.leadingAnchor),
             collectionsTop,
-            collectionsHeight,
-            atonalStack.heightAnchor.constraint(equalTo: tonalStack.heightAnchor),
+            sectionDivider.heightAnchor.constraint(equalToConstant: 1),
+
+            alternativesHeight,
+            alternativesHug,
+            alternativesCollapse,
+            alternativesStack.leadingAnchor.constraint(equalTo: alternativesScroll.contentLayoutGuide.leadingAnchor),
+            alternativesStack.trailingAnchor.constraint(equalTo: alternativesScroll.contentLayoutGuide.trailingAnchor),
+            alternativesStack.topAnchor.constraint(equalTo: alternativesScroll.contentLayoutGuide.topAnchor),
+            alternativesStack.bottomAnchor.constraint(equalTo: alternativesScroll.contentLayoutGuide.bottomAnchor),
+            alternativesStack.heightAnchor.constraint(equalTo: alternativesScroll.frameLayoutGuide.heightAnchor),
 
             piano.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor, constant: 20),
             safeArea.trailingAnchor.constraint(equalTo: piano.trailingAnchor, constant: 20),
             pianoTop,
             pianoHeight,
-
-            noteName.leadingAnchor.constraint(equalTo: piano.leadingAnchor),
-            noteName.trailingAnchor.constraint(equalTo: piano.trailingAnchor),
-            noteNameTop,
-            noteNameHeight,
 
             controlsStack.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             controlsLeading,
@@ -300,11 +421,9 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
 
         settingsTopConstraint = settingsTop
         collectionsTopConstraint = collectionsTop
-        collectionsHeightConstraint = collectionsHeight
+        alternativesHeightConstraint = alternativesHeight
         pianoTopConstraint = pianoTop
         pianoHeightConstraint = pianoHeight
-        noteNameTopConstraint = noteNameTop
-        noteNameHeightConstraint = noteNameHeight
         controlsTopConstraint = controlsTop
         controlsLeadingConstraint = controlsLeading
         controlsTrailingConstraint = controlsTrailing
@@ -312,6 +431,13 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
         controlsHeightConstraint = controlsHeight
         audioWidthConstraint = audioWidth
         playWidthConstraint = playWidth
+
+        setTheoryMinWidths = [(normalForm, "[0,4,7]"), (primeForm, "(037)"), (forteName, "3-11"), (intervalVector, "⟨001110⟩")].map { label, sample in
+            let constraint = label.widthAnchor.constraint(greaterThanOrEqualToConstant: 0)
+            constraint.priority = UILayoutPriority(999)
+            constraint.isActive = true
+            return (constraint, sample)
+        }
     }
 
     private func wireActions() {
@@ -319,6 +445,8 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
         inversionButton.addTarget(self, action: #selector(showInversionDefinition), for: .touchUpInside)
         normalFormButton.addTarget(self, action: #selector(showNormalFormDefinition), for: .touchUpInside)
         primeFormButton.addTarget(self, action: #selector(showPrimeFormDefinition), for: .touchUpInside)
+        forteNameButton.addTarget(self, action: #selector(showForteNameDefinition), for: .touchUpInside)
+        intervalVectorButton.addTarget(self, action: #selector(showIntervalVectorDefinition), for: .touchUpInside)
         flatSharp.addTarget(self, action: #selector(switchFlatSharp(_:)), for: .touchUpInside)
         audioOnOff.addTarget(self, action: #selector(audioOnOff(_:)), for: .touchUpInside)
         playButton.addTarget(self, action: #selector(playChord(_:)), for: .touchUpInside)
@@ -330,45 +458,42 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
         let compactHeight = traitCollection.verticalSizeClass == .compact
         let compactWidth = traitCollection.horizontalSizeClass == .compact
         let isRegular = traitCollection.verticalSizeClass == .regular && traitCollection.horizontalSizeClass == .regular
-        let isCompact = compactHeight && compactWidth
         let isPhonePortrait = traitCollection.verticalSizeClass == .regular && compactWidth
 
-        let collectionFontSize: CGFloat = isRegular ? 52 : (isCompact ? 24 : 28)
-        noteName.font = UIFont.italicSystemFont(ofSize: collectionFontSize)
-        for button in [chordButton, inversionButton, normalFormButton, primeFormButton] {
-            button.titleLabel?.font = UIFont.systemFont(ofSize: collectionFontSize)
+        noteName.font = UIFont.italicSystemFont(ofSize: isRegular ? 36 : (compactHeight ? 20 : 24))
+        let captionFontSize: CGFloat = isRegular ? 22 : (compactHeight ? 14 : 15)
+        let valueFontSize: CGFloat = isRegular ? 30 : (compactHeight ? 18 : 20)
+        for button in captionButtons {
+            button.titleLabel?.font = UIFont.systemFont(ofSize: captionFontSize)
         }
-        for label in [chord, inversion, normalForm, primeForm] {
-            label.font = UIFont.systemFont(ofSize: collectionFontSize)
+        for label in valueLabels {
+            label.font = UIFont.systemFont(ofSize: valueFontSize, weight: .bold)
         }
+        setTheoryHeader.font = UIFont.systemFont(ofSize: isRegular ? 16 : (compactHeight ? 11 : 12), weight: .bold)
+        let valueFont = UIFont.systemFont(ofSize: valueFontSize, weight: .bold)
+        for (constraint, sample) in setTheoryMinWidths {
+            constraint.constant = ceil((sample as NSString).size(withAttributes: [.font: valueFont]).width)
+        }
+        chipFontSize = isRegular ? 22 : (compactHeight ? 14 : 16)
         let controlFontSize: CGFloat = isRegular ? 40 : 26
         flatSharp.titleLabel?.font = UIFont.systemFont(ofSize: controlFontSize)
         reset.titleLabel?.font = UIFont.systemFont(ofSize: controlFontSize)
 
-        tonalStack.spacing = isRegular ? 10 : 3
-        atonalStack.spacing = isRegular ? 10 : 3
-        let innerSpacing: CGFloat = compactWidth ? 5 : 10
-        for stack in [chordStack, inversionStack, normalFormStack, primeFormStack] {
-            stack.spacing = innerSpacing
+        collectionsStack.spacing = isRegular ? 16 : (compactHeight ? 8 : 10)
+        tonalStack.spacing = isRegular ? 12 : (compactHeight ? 2 : 6)
+        atonalStack.spacing = isRegular ? 12 : (compactHeight ? 2 : 6)
+        for stack in [chordRow, setTheoryRow, setTheoryRow2] {
+            stack.spacing = isRegular ? 32 : 16
         }
         controlsStack.spacing = isPhonePortrait ? 15 : 20
-        if compactHeight {
-            collectionsStack.axis = .horizontal
-            collectionsStack.distribution = .equalSpacing
-        } else {
-            collectionsStack.axis = .vertical
-            collectionsStack.distribution = .fill
-        }
 
         settingsTopConstraint?.constant = isRegular ? 20 : (compactHeight ? 0 : 8)
         collectionsTopConstraint?.constant = isRegular ? 20 : (compactHeight ? 0 : 8)
         let settingsSymbolSize: CGFloat = isRegular ? 30 : 22
         settingsButton.setPreferredSymbolConfiguration(UIImage.SymbolConfiguration(pointSize: settingsSymbolSize), forImageIn: .normal)
-        collectionsHeightConstraint?.constant = compactHeight ? 75 : (isRegular ? 228 : 141.5)
+        alternativesHeightConstraint?.constant = isRegular ? 48 : (compactHeight ? 28 : 34)
         pianoTopConstraint?.constant = compactHeight ? 5 : (isRegular ? 40 : 12)
         pianoHeightConstraint?.constant = compactHeight ? 124 : (isPhonePortrait ? 144 : 192)
-        noteNameTopConstraint?.constant = isRegular ? 20 : 5
-        noteNameHeightConstraint?.constant = isRegular ? 52 : (isCompact ? 24 : 33.5)
         controlsTopConstraint?.constant = isRegular ? 40 : 15
         controlsLeadingConstraint?.constant = compactHeight ? 40 : (isRegular ? 120 : 20)
         controlsTrailingConstraint?.constant = compactHeight ? 40 : (isRegular ? 120 : 20)
@@ -395,6 +520,14 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
 
     @objc private func showPrimeFormDefinition() {
         showDefinition(for: .primeForm, from: primeFormButton)
+    }
+
+    @objc private func showForteNameDefinition() {
+        showDefinition(for: .forteName, from: forteNameButton)
+    }
+
+    @objc private func showIntervalVectorDefinition() {
+        showDefinition(for: .intervalVector, from: intervalVectorButton)
     }
 
     private func showDefinition(for topic: DefinitionsViewController.Topic, from button: UIButton) {
@@ -460,8 +593,11 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
     func updateCollectionLabels(usingSharps: Bool) {
         let normalFormText: String
         let primeFormText: String
+        let forteNameText: String
+        let intervalVectorText: String
         let chordText: String
         let inversionText: String
+        var alternatives: [ChordCandidate] = []
 
         if session.pitchClasses.count > 1 {
             let analysis = session.analysis(usingSharps: usingSharps)
@@ -471,6 +607,9 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
 
             let primeFormAsString = analysis.primeForm.map { pitchClassText($0) }
             primeFormText = "(" + primeFormAsString.joined() + ")"
+            forteNameText = analysis.forteName ?? " "
+            intervalVectorText = "⟨" + analysis.intervalVector.map(String.init).joined() + "⟩"
+            alternatives = analysis.alternatives
 
             if let primary = analysis.primary {
                 chordText = ChordSymbolFormatter.symbol(for: primary, style: chordSymbolStyle)
@@ -482,14 +621,50 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
         } else {
             normalFormText = " "
             primeFormText = " "
+            forteNameText = " "
+            intervalVectorText = " "
             chordText = " "
             inversionText = " "
         }
 
         normalForm.text = normalFormText
         primeForm.text = primeFormText
+        forteName.text = forteNameText
+        intervalVector.text = intervalVectorText
         chord.text = chordText
         inversion.text = inversionText
+        updateAlternativeChips(alternatives)
+    }
+
+    private func updateAlternativeChips(_ candidates: [ChordCandidate]) {
+        alternativesStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        for candidate in candidates {
+            alternativesStack.addArrangedSubview(makeChip(title: ChordSymbolFormatter.symbol(for: candidate, style: chordSymbolStyle)))
+        }
+        alternativesScroll.contentOffset = .zero
+    }
+
+    //TODO: Tapping a chip should select that reading
+    private func makeChip(title: String) -> UIButton {
+        var config = UIButton.Configuration.plain()
+        config.title = title
+        config.baseForegroundColor = .black
+        config.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: 14, bottom: 4, trailing: 14)
+        config.background.backgroundColor = .white
+        config.background.strokeColor = UIColor(white: 0.8, alpha: 1)
+        config.background.strokeWidth = 1
+        config.background.cornerRadius = 10
+        let font = UIFont.systemFont(ofSize: chipFontSize, weight: .semibold)
+        config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+            var attributes = attributes
+            attributes.font = font
+            return attributes
+        }
+        let chip = UIButton(configuration: config)
+        // Keep chips at their natural width; the scroll view handles overflow
+        chip.setContentHuggingPriority(.required, for: .horizontal)
+        chip.setContentCompressionResistancePriority(.required, for: .horizontal)
+        return chip
     }
 
     /// A pitch class as a single character, with T for 10 and E for 11

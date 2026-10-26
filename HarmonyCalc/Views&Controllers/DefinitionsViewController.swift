@@ -14,6 +14,8 @@ class DefinitionsViewController: UIViewController {
         case inversion = "Inversion"
         case normalForm = "Normal Form"
         case primeForm = "Prime Form"
+        case forteName = "Forte Name"
+        case intervalVector = "Interval Vector"
 
         var text: String {
             switch self {
@@ -35,6 +37,10 @@ class DefinitionsViewController: UIViewController {
                 """
             case .primeForm:
                 return "Prime form takes the collection's normal form, then transposes it so its first note is 0 and compares it against its inversion to find the most compact version. This classifies the collection in a more general form by its intervals. HarmonyCalc uses the Rahn version of prime form."
+            case .forteName:
+                return "Allen Forte's catalog name for the collection's set class. The first number is how many distinct pitch classes it has; the second is its position in Forte's list. A \"Z\" marks Z-related set classes: different collections that share the same interval vector."
+            case .intervalVector:
+                return "Counts every interval between pairs of notes in the collection, by interval class from 1 (minor 2nd/major 7th) to 6 (tritone). For example, ⟨012111⟩ has no minor 2nds, one major 2nd, two minor 3rds, and one each of major 3rds, perfect 4ths and tritones."
             }
         }
     }
