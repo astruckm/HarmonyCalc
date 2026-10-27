@@ -65,7 +65,7 @@ class DefinitionsViewController: UIViewController {
         textView.isEditable = false
         textView.backgroundColor = .white
         textView.textColor = .black
-        textView.font = UIFont.systemFont(ofSize: 20)
+        textView.font = UIFont.systemFont(ofSize: 12)
         textView.textContainerInset = Layout.textInsets
         textView.translatesAutoresizingMaskIntoConstraints = false
         return textView
@@ -105,7 +105,7 @@ class DefinitionsViewController: UIViewController {
     }
 
     private func updatePreferredContentSize() {
-        let font = definition.font ?? UIFont.systemFont(ofSize: 20)
+        let font = definition.font ?? UIFont.systemFont(ofSize: 12)
         let maxWidth = max(Layout.minWidth, maxContentSize.width)
         let minHeight = Layout.minHeight(for: font)
         let maxHeight = max(minHeight, maxContentSize.height)
