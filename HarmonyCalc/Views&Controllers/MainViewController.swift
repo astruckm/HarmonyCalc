@@ -43,7 +43,7 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
     private let collectionsStack = UIStackView()
     private let tonalStack = UIStackView()
     private let atonalStack = UIStackView()
-    private let notesRow = UIStackView()
+    private let alternativesRow = UIStackView()
     private let chordRow = UIStackView()
     private let tonalSpacer = UIView()
     private let setTheoryRow = UIStackView()
@@ -283,7 +283,7 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
             stack.alignment = .center
         }
         // Rows are filled by arrangeCollectionRows(singleRow:)
-        for stack in [notesRow, chordRow, setTheoryRow, setTheoryRow2] {
+        for stack in [alternativesRow, chordRow, setTheoryRow, setTheoryRow2] {
             configureStack(stack, axis: .horizontal, distribution: .fill, spacing: 16, arranged: [])
         }
         configureStack(tonalStack, axis: .vertical, distribution: .fill, spacing: 6, arranged: [])
@@ -321,22 +321,22 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
         usesSingleRowLayout = singleRow
 
         if singleRow {
-            // TONAL        [Dm6]   Chord  Bø7   Inversion  1st
+            // TONAL        Chord  Bø7   Inversion  1st   [Dm6]
             // SET THEORY   Normal [9,E,2,5]   Prime (0258)   Forte 4-27   Vector ⟨012111⟩
-            setArranged(chordRow, [tonalHeader, alternativesScroll, chordStack, inversionStack, tonalSpacer], distribution: .fill, alignment: .center)
+            setArranged(chordRow, [tonalHeader, chordStack, inversionStack, alternativesScroll, tonalSpacer], distribution: .fill, alignment: .center)
             setArranged(tonalStack, [chordRow])
             setArranged(setTheoryRow, [setTheoryHeader, normalFormStack, primeFormStack, forteNameStack, intervalVectorStack, setTheorySpacer], distribution: .fill, alignment: .firstBaseline)
             setArranged(atonalStack, [setTheoryRow])
         } else {
             // TONAL
-            // [Dm6]
             // Chord  Bø7          Inversion  1st
+            // [Dm6]
             // SET THEORY
             // Normal [9,E,2,5]    Prime (0258)
             // Forte 4-27          Vector ⟨012111⟩
             setArranged(chordRow, [chordStack, inversionStack], distribution: .fillEqually, alignment: .firstBaseline)
-            setArranged(notesRow, [alternativesScroll, tonalSpacer], distribution: .fill, alignment: .center)
-            setArranged(tonalStack, [tonalHeader, notesRow, chordRow])
+            setArranged(alternativesRow, [alternativesScroll, tonalSpacer], distribution: .fill, alignment: .center)
+            setArranged(tonalStack, [tonalHeader, chordRow, alternativesRow])
             setArranged(setTheoryRow, [normalFormStack, primeFormStack], distribution: .fillEqually, alignment: .firstBaseline)
             setArranged(setTheoryRow2, [forteNameStack, intervalVectorStack], distribution: .fillEqually, alignment: .firstBaseline)
             setArranged(atonalStack, [setTheoryHeader, setTheoryRow, setTheoryRow2])
