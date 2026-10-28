@@ -18,7 +18,6 @@ final class MainVCTests: XCTestCase {
         XCTAssertNotNil(sut.normalFormButton, "normalFormButton outlet is disconnected")
         XCTAssertNotNil(sut.primeFormButton, "primeFormButton outlet is disconnected")
 
-        XCTAssertNotNil(sut.noteName, "noteName outlet is disconnected")
         XCTAssertNotNil(sut.chord, "chord outlet is disconnected")
         XCTAssertNotNil(sut.inversion, "inversion outlet is disconnected")
         XCTAssertNotNil(sut.normalForm, "normalForm outlet is disconnected")
@@ -76,9 +75,8 @@ final class MainVCTests: XCTestCase {
         tap(sut.reset)
 
         XCTAssertTrue(sut.piano.keyAreas.isEmpty)
-        XCTAssertTrue(sut.piano.touchedNotes.isEmpty)
+        XCTAssertTrue(sut.piano.heldNoteLabels.isEmpty)
         XCTAssertTrue(sut.audioEngine.players.isEmpty)
-        XCTAssertEqual(sut.noteName.text, " ")
         XCTAssertTrue(sut.session.heldNotes.isEmpty)
 
         XCTAssertEqual(sut.normalForm.text, " ")

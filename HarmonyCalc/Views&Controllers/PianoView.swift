@@ -13,7 +13,7 @@
 import UIKit
 
 
-class PianoView: UIView, NoteInputSource {
+class PianoView: UIView, NoteInputSource, NoteDisplaying {
     //***************************************************
     //MARK: Layout observers
     //***************************************************
@@ -28,7 +28,7 @@ class PianoView: UIView, NoteInputSource {
         guard newIsCompactHeight != isCompactHeight || newIsCompactWidth != isCompactWidth else { return }
         isCompactHeight = newIsCompactHeight
         isCompactWidth = newIsCompactWidth
-        touchedNotes = []
+        heldNoteLabels = [:]
         setNeedsLayout()
     }
     
@@ -47,6 +47,7 @@ class PianoView: UIView, NoteInputSource {
         }
     }
     private let spaceBetweenKeys: CGFloat = 0.5
+    private let noteLabelTopInset: CGFloat = 6
     private var boundsWidthUse: CGFloat { return (bounds.width - (2 * spaceBetweenKeys)) } //spaceBetweenKeys also b/w far left and far right
     
     private var whiteKeyHeight: CGFloat { return bounds.height }
@@ -70,12 +71,16 @@ class PianoView: UIView, NoteInputSource {
         }
         return keysArray
     }
-    //To map a touch's area in layer to its note
-    var keyAreas: [(path: UIBezierPath, key: Note)] = []
+    //To map a touch's area in layer to its note; topX/topWidth span the key's top edge, where its note label is centered
+    var keyAreas: [(path: UIBezierPath, key: Note, topX: CGFloat, topWidth: CGFloat)] = []
     weak var inputDelegate: NoteInputDelegate?
 
-    //Presentational highlight set, driven by the state owner (HarmonySession)
-    var touchedNotes: [Note] = [] { didSet { setNeedsDisplay() } }
+    //Presentational highlight set and key labels
+    private(set) var heldNoteLabels: [Note: String] = [:] { didSet { setNeedsDisplay() } }
+
+    func displayHeldNotes(_ labels: [Note: String]) {
+        heldNoteLabels = labels
+    }
 
     //***************************************************
     //MARK: Touch events
@@ -99,7 +104,7 @@ class PianoView: UIView, NoteInputSource {
 
     //Emit note off if already held, otherwise note on; the delegate owns the held set
     private func reportTouch(for note: Note) {
-        if touchedNotes.contains(note) {
+        if heldNoteLabels[note] != nil {
             inputDelegate?.noteInput(self, noteOff: note)
         } else {
             inputDelegate?.noteInput(self, noteOn: note)
@@ -124,6 +129,7 @@ class PianoView: UIView, NoteInputSource {
         
         for key in arrayOfKeys {
             let path: UIBezierPath
+            let keyTopWidth: CGFloat
             switch key.pitchClass {
             case .c, .f:
                 //Ensure first .c startingXValue isn't 0
@@ -133,25 +139,29 @@ class PianoView: UIView, NoteInputSource {
                 }
                 let topWidth = key.pitchClass == .c ? whiteKeyTopWidthCDE : whiteKeyTopWidthFGAB
                 path = whiteKeyPathCF(startingX: startingXValue, topWidth: topWidth)
+                keyTopWidth = topWidth
                 numberOfWhiteKeysDrawn += 1
                 incrementer = topWidth + spaceBetweenKeys
             case .d, .g, .a:
                 let topWidth = key.pitchClass == .d ? whiteKeyTopWidthCDE : whiteKeyTopWidthFGAB
                 leftMostX = CGFloat(numberOfWhiteKeysDrawn) * (whiteKeyBottomWidth + CGFloat(spaceBetweenKeys))
                 path = whiteKeyPathDGA(startingX: startingXValue, topWidth: topWidth, leftMostX: leftMostX)
+                keyTopWidth = topWidth
                 numberOfWhiteKeysDrawn += 1
                 incrementer = topWidth + spaceBetweenKeys
             case .e, .b:
                 let topWidth = key.pitchClass == .e ? whiteKeyTopWidthCDE : whiteKeyTopWidthFGAB
                 leftMostX = CGFloat(numberOfWhiteKeysDrawn) * (whiteKeyBottomWidth + CGFloat(spaceBetweenKeys))
                 path = whiteKeyPathEB(startingX: startingXValue, topWidth: topWidth, leftMostX: leftMostX)
+                keyTopWidth = topWidth
                 numberOfWhiteKeysDrawn += 1
                 incrementer = topWidth + spaceBetweenKeys
             default:
                 path = blackKeyPath(startingX: startingXValue)
+                keyTopWidth = blackKeyWidth
                 incrementer = blackKeyWidth + spaceBetweenKeys
             }
-            keyAreas.append((path: path, key: key))
+            keyAreas.append((path: path, key: key, topX: startingXValue, topWidth: keyTopWidth))
             startingXValue += incrementer
         }
     }
@@ -161,12 +171,17 @@ class PianoView: UIView, NoteInputSource {
     //***************************************************
     override func draw(_ rect: CGRect) {
         for keyArea in keyAreas {
-            let keyWasTouched = touchedNotes.contains(where: {$0 == keyArea.key})
+            let keyWasTouched = heldNoteLabels[keyArea.key] != nil
             if keyArea.key.pitchClass.isBlackKey {
                 fillBlackKey(keyArea.path, keyWasTouched: keyWasTouched)
             } else {
                 strokeAndFillPath(keyArea.path, keyWasTouched: keyWasTouched)
             }
+        }
+        //Labels drawn after all keys so none is painted over; all share one baseline near the top
+        for keyArea in keyAreas {
+            guard let label = heldNoteLabels[keyArea.key] else { continue }
+            drawNoteLabel(label, topX: keyArea.topX, topWidth: keyArea.topWidth)
         }
     }
     
@@ -238,6 +253,24 @@ class PianoView: UIView, NoteInputSource {
         path.fill()
     }
     
+    //Sized off the black key width, the narrowest key top, so labels fit every key
+    private var noteLabelFont: UIFont {
+        return UIFont.systemFont(ofSize: min(blackKeyWidth * 0.45, 20), weight: .semibold)
+    }
+
+    private func drawNoteLabel(_ label: String, topX: CGFloat, topWidth: CGFloat) {
+        let paragraphStyle = NSMutableParagraphStyle()
+        paragraphStyle.alignment = .center
+        let font = noteLabelFont
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: font,
+            .foregroundColor: UIColor.white,
+            .paragraphStyle: paragraphStyle
+        ]
+        let labelRect = CGRect(x: topX, y: bounds.minY + noteLabelTopInset, width: topWidth, height: font.lineHeight)
+        (label as NSString).draw(in: labelRect, withAttributes: attributes)
+    }
+
     private func strokeAndFillPath(_ path: UIBezierPath, keyWasTouched: Bool) {
         path.lineWidth = 0.3
         UIColor.black.setStroke()

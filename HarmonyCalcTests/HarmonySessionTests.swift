@@ -140,8 +140,16 @@ final class HarmonySessionTests: XCTestCase {
         session.add(makeNote(.c, 4))
         session.add(makeNote(.dSharp, 4))
 
-        XCTAssertEqual(session.noteNames(usingSharps: true), "C, D♯")
-        XCTAssertEqual(session.noteNames(usingSharps: false), "C, E♭")
+        XCTAssertEqual(session.noteLabels(usingSharps: true), [makeNote(.c, 4): "C", makeNote(.dSharp, 4): "D♯"])
+        XCTAssertEqual(session.noteLabels(usingSharps: false), [makeNote(.c, 4): "C", makeNote(.dSharp, 4): "E♭"])
+    }
+
+    func testNoteLabelsIncludeEachOctaveOfAPitchClass() {
+        let session = makeSession()
+        session.add(makeNote(.c, 4))
+        session.add(makeNote(.c, 5))
+
+        XCTAssertEqual(session.noteLabels(usingSharps: true), [makeNote(.c, 4): "C", makeNote(.c, 5): "C"])
     }
 
     // MARK: analysis threading

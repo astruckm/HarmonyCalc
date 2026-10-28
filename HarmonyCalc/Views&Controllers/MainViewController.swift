@@ -19,7 +19,6 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
     private(set) var forteNameButton = UIButton(type: .system)
     private(set) var intervalVectorButton = UIButton(type: .system)
 
-    private(set) var noteName = UILabel()
     private(set) var chord = UILabel()
     private(set) var inversion = UILabel()
     private(set) var normalForm = UILabel()
@@ -109,8 +108,7 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
     //HarmonySessionObserver
     //*****************************************
     func harmonySessionDidChange(_ session: HarmonySession) {
-        piano.touchedNotes = session.sortedNotes
-        noteName.text = session.noteNames(usingSharps: collectionUsesSharps)
+        piano.displayHeldNotes(session.noteLabels(usingSharps: collectionUsesSharps))
         updateCollectionLabels(usingSharps: collectionUsesSharps)
     }
 
@@ -230,12 +228,6 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
             button.setContentCompressionResistancePriority(.required, for: .horizontal)
         }
 
-        noteName.textColor = .black
-        noteName.text = " "
-        noteName.adjustsFontSizeToFitWidth = true
-        noteName.minimumScaleFactor = 0.6
-        noteName.setContentHuggingPriority(.required, for: .horizontal)
-        noteName.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
         for label in valueLabels {
             label.textColor = .black
             label.text = " "
@@ -329,21 +321,21 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
         usesSingleRowLayout = singleRow
 
         if singleRow {
-            // TONAL        D, F, A, B   [Dm6]   Chord  Bø7   Inversion  1st
+            // TONAL        [Dm6]   Chord  Bø7   Inversion  1st
             // SET THEORY   Normal [9,E,2,5]   Prime (0258)   Forte 4-27   Vector ⟨012111⟩
-            setArranged(chordRow, [tonalHeader, noteName, alternativesScroll, chordStack, inversionStack, tonalSpacer], distribution: .fill, alignment: .center)
+            setArranged(chordRow, [tonalHeader, alternativesScroll, chordStack, inversionStack, tonalSpacer], distribution: .fill, alignment: .center)
             setArranged(tonalStack, [chordRow])
             setArranged(setTheoryRow, [setTheoryHeader, normalFormStack, primeFormStack, forteNameStack, intervalVectorStack, setTheorySpacer], distribution: .fill, alignment: .firstBaseline)
             setArranged(atonalStack, [setTheoryRow])
         } else {
             // TONAL
-            // D, F, A, B   [Dm6]
+            // [Dm6]
             // Chord  Bø7          Inversion  1st
             // SET THEORY
             // Normal [9,E,2,5]    Prime (0258)
             // Forte 4-27          Vector ⟨012111⟩
             setArranged(chordRow, [chordStack, inversionStack], distribution: .fillEqually, alignment: .firstBaseline)
-            setArranged(notesRow, [noteName, alternativesScroll, tonalSpacer], distribution: .fill, alignment: .center)
+            setArranged(notesRow, [alternativesScroll, tonalSpacer], distribution: .fill, alignment: .center)
             setArranged(tonalStack, [tonalHeader, notesRow, chordRow])
             setArranged(setTheoryRow, [normalFormStack, primeFormStack], distribution: .fillEqually, alignment: .firstBaseline)
             setArranged(setTheoryRow2, [forteNameStack, intervalVectorStack], distribution: .fillEqually, alignment: .firstBaseline)
@@ -469,7 +461,6 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
         let isRegular = traitCollection.verticalSizeClass == .regular && traitCollection.horizontalSizeClass == .regular
         let isPhonePortrait = traitCollection.verticalSizeClass == .regular && compactWidth
 
-        noteName.font = UIFont.italicSystemFont(ofSize: isRegular ? 36 : (compactHeight ? 20 : 24))
         let captionFontSize: CGFloat = isRegular ? 22 : (compactHeight ? 14 : 15)
         let valueFontSize: CGFloat = isRegular ? 30 : (compactHeight ? 18 : 20)
         for button in captionButtons {
@@ -586,15 +577,14 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
     @objc func switchFlatSharp(_ sender: UIButton) {
         collectionUsesSharps.toggle()
         defaults.writeCollectionUsesSharps(collectionUsesSharps)
-        noteName.text = session.noteNames(usingSharps: collectionUsesSharps)
+        piano.displayHeldNotes(session.noteLabels(usingSharps: collectionUsesSharps))
         updateCollectionLabels(usingSharps: collectionUsesSharps)
     }
 
     func resetNotes() {
         session.clear()
-        piano.touchedNotes = []
+        piano.displayHeldNotes([:])
         audioEngine.players = [:]
-        noteName.text = " "
         updateCollectionLabels(usingSharps: collectionUsesSharps)
     }
 

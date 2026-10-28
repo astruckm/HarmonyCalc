@@ -50,7 +50,7 @@ final class HarmonySession {
         observer?.harmonySessionDidChange(self)
     }
 
-    func noteNames(usingSharps: Bool) -> String {
-        return pitchClasses.map { $0.spelling(usingSharps: usingSharps) }.joined(separator: ", ")
+    func noteLabels(usingSharps: Bool) -> [Note: String] {
+        return Dictionary(uniqueKeysWithValues: heldNotes.map { ($0, $0.pitchClass.spelling(usingSharps: usingSharps)) })
     }
 }
