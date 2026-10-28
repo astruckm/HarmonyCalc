@@ -26,6 +26,7 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
     private(set) var primeForm = UILabel()
     private(set) var forteName = UILabel()
     private(set) var intervalVector = UILabel()
+    private let tonalHeader = UILabel()
     private let setTheoryHeader = UILabel()
     private let sectionDivider = UIView()
 
@@ -243,10 +244,15 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
             label.minimumScaleFactor = 0.5
         }
 
+        tonalHeader.attributedText = NSAttributedString(string: "TONAL", attributes: [.kern: 1.0])
         setTheoryHeader.attributedText = NSAttributedString(string: "SET THEORY", attributes: [.kern: 1.0])
-        setTheoryHeader.textColor = .gray
-        setTheoryHeader.setContentHuggingPriority(.required, for: .horizontal)
-        setTheoryHeader.setContentCompressionResistancePriority(.required, for: .horizontal)
+        for header in [tonalHeader, setTheoryHeader] {
+            header.textColor = .gray
+            header.setContentHuggingPriority(.required, for: .horizontal)
+            header.setContentCompressionResistancePriority(.required, for: .horizontal)
+        }
+        // Stretched to match SET THEORY's width so single-row layouts line up
+        tonalHeader.setContentHuggingPriority(.defaultLow, for: .horizontal)
         sectionDivider.backgroundColor = UIColor(white: 0, alpha: 0.15)
         for spacer in [tonalSpacer, setTheorySpacer] {
             spacer.setContentHuggingPriority(UILayoutPriority(1), for: .horizontal)
@@ -323,13 +329,14 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
         usesSingleRowLayout = singleRow
 
         if singleRow {
-            // D, F, A, B   [Dm6]   Chord  Bø7   Inversion  1st
+            // TONAL        D, F, A, B   [Dm6]   Chord  Bø7   Inversion  1st
             // SET THEORY   Normal [9,E,2,5]   Prime (0258)   Forte 4-27   Vector ⟨012111⟩
-            setArranged(chordRow, [noteName, alternativesScroll, chordStack, inversionStack, tonalSpacer], distribution: .fill, alignment: .center)
+            setArranged(chordRow, [tonalHeader, noteName, alternativesScroll, chordStack, inversionStack, tonalSpacer], distribution: .fill, alignment: .center)
             setArranged(tonalStack, [chordRow])
             setArranged(setTheoryRow, [setTheoryHeader, normalFormStack, primeFormStack, forteNameStack, intervalVectorStack, setTheorySpacer], distribution: .fill, alignment: .firstBaseline)
             setArranged(atonalStack, [setTheoryRow])
         } else {
+            // TONAL
             // D, F, A, B   [Dm6]
             // Chord  Bø7          Inversion  1st
             // SET THEORY
@@ -337,11 +344,13 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
             // Forte 4-27          Vector ⟨012111⟩
             setArranged(chordRow, [chordStack, inversionStack], distribution: .fillEqually, alignment: .firstBaseline)
             setArranged(notesRow, [noteName, alternativesScroll, tonalSpacer], distribution: .fill, alignment: .center)
-            setArranged(tonalStack, [notesRow, chordRow])
+            setArranged(tonalStack, [tonalHeader, notesRow, chordRow])
             setArranged(setTheoryRow, [normalFormStack, primeFormStack], distribution: .fillEqually, alignment: .firstBaseline)
             setArranged(setTheoryRow2, [forteNameStack, intervalVectorStack], distribution: .fillEqually, alignment: .firstBaseline)
             setArranged(atonalStack, [setTheoryHeader, setTheoryRow, setTheoryRow2])
         }
+        // Re-created each time: removing the headers from their stacks above drops the old constraint
+        tonalHeader.widthAnchor.constraint(equalTo: setTheoryHeader.widthAnchor).isActive = true
     }
 
     private func setArranged(_ stack: UIStackView, _ views: [UIView], distribution: UIStackView.Distribution = .fill, alignment: UIStackView.Alignment = .fill) {
@@ -469,7 +478,9 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
         for label in valueLabels {
             label.font = UIFont.systemFont(ofSize: valueFontSize, weight: .bold)
         }
-        setTheoryHeader.font = UIFont.systemFont(ofSize: isRegular ? 16 : (compactHeight ? 11 : 12), weight: .bold)
+        for header in [tonalHeader, setTheoryHeader] {
+            header.font = UIFont.systemFont(ofSize: isRegular ? 16 : (compactHeight ? 11 : 12), weight: .bold)
+        }
         let valueFont = UIFont.systemFont(ofSize: valueFontSize, weight: .bold)
         for (constraint, sample) in setTheoryMinWidths {
             constraint.constant = ceil((sample as NSString).size(withAttributes: [.font: valueFont]).width)
