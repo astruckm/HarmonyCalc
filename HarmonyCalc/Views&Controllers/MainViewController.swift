@@ -56,9 +56,13 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
     private let forteNameStack = UIStackView()
     private let intervalVectorStack = UIStackView()
     private let controlsStack = UIStackView()
+    /// Region below the controls sized as if the alternatives row were showing, so collectionsStack
+    /// stays centered in place (rather than the piano growing) when that row collapses
+    private let collectionsArea = UILayoutGuide()
 
     private var settingsTopConstraint: NSLayoutConstraint?
     private var collectionsTopConstraint: NSLayoutConstraint?
+    private var collectionsAreaHeightConstraint: NSLayoutConstraint?
     private var alternativesHeightConstraint: NSLayoutConstraint?
     private var pianoTopConstraint: NSLayoutConstraint?
     private var pianoHeightConstraint: NSLayoutConstraint?
@@ -296,6 +300,7 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
         view.addSubview(collectionsStack)
         view.addSubview(piano)
         view.addSubview(controlsStack)
+        view.addLayoutGuide(collectionsArea)
     }
 
     private var captionButtons: [UIButton] {
@@ -343,6 +348,17 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
         }
         // Re-created each time: removing the headers from their stacks above drops the old constraint
         tonalHeader.widthAnchor.constraint(equalTo: setTheoryHeader.widthAnchor).isActive = true
+        updateAlternativesRowVisibility()
+    }
+
+    /// In the stacked layout the alternatives row only takes up space when there are alternate chord reading chips to show
+    private func updateAlternativesRowVisibility() {
+        let collapsed = usesSingleRowLayout == false && alternativesStack.arrangedSubviews.isEmpty
+        if alternativesRow.isHidden != collapsed {
+            alternativesRow.isHidden = collapsed
+        }
+        let rowHeight = (alternativesHeightConstraint?.constant ?? 0) + tonalStack.spacing
+        collectionsAreaHeightConstraint?.constant = collapsed ? rowHeight : 0
     }
 
     private func setArranged(_ stack: UIStackView, _ views: [UIView], distribution: UIStackView.Distribution = .fill, alignment: UIStackView.Alignment = .fill) {
@@ -371,7 +387,8 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
         let pianoHeight = piano.heightAnchor.constraint(greaterThanOrEqualToConstant: 192)
         pianoHeight.priority = UILayoutPriority(700)
         let controlsTop = controlsStack.topAnchor.constraint(equalTo: piano.bottomAnchor, constant: 15)
-        let collectionsTop = collectionsStack.topAnchor.constraint(equalTo: controlsStack.bottomAnchor, constant: 15)
+        let collectionsTop = collectionsArea.topAnchor.constraint(equalTo: controlsStack.bottomAnchor, constant: 15)
+        let collectionsAreaHeight = collectionsArea.heightAnchor.constraint(equalTo: collectionsStack.heightAnchor)
         // Chips hug their content so the rest of the row stays put; they scroll once the row runs out of room
         let alternativesHug = alternativesScroll.widthAnchor.constraint(equalTo: alternativesStack.widthAnchor)
         alternativesHug.priority = .defaultLow
@@ -380,7 +397,7 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
         alternativesCollapse.priority = UILayoutPriority(200)
         let controlsLeading = controlsStack.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor, constant: 20)
         let controlsTrailing = safeArea.trailingAnchor.constraint(equalTo: controlsStack.trailingAnchor, constant: 20)
-        let collectionsBottom = safeArea.bottomAnchor.constraint(equalTo: collectionsStack.bottomAnchor, constant: 10)
+        let collectionsBottom = safeArea.bottomAnchor.constraint(equalTo: collectionsArea.bottomAnchor, constant: 10)
         let controlsHeight = controlsStack.heightAnchor.constraint(equalToConstant: 40)
         let audioWidth = audioOnOff.widthAnchor.constraint(lessThanOrEqualToConstant: 55)
         let playWidth = playButton.widthAnchor.constraint(lessThanOrEqualToConstant: 40)
@@ -394,6 +411,8 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
             collectionsStack.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             collectionsStack.leadingAnchor.constraint(equalTo: controlsStack.leadingAnchor),
             collectionsTop,
+            collectionsAreaHeight,
+            collectionsStack.centerYAnchor.constraint(equalTo: collectionsArea.centerYAnchor),
             sectionDivider.heightAnchor.constraint(equalToConstant: 1),
 
             alternativesHeight,
@@ -422,6 +441,7 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
 
         settingsTopConstraint = settingsTop
         collectionsTopConstraint = collectionsTop
+        collectionsAreaHeightConstraint = collectionsAreaHeight
         alternativesHeightConstraint = alternativesHeight
         pianoTopConstraint = pianoTop
         pianoHeightConstraint = pianoHeight
@@ -503,6 +523,7 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
         controlsHeightConstraint?.constant = isRegular ? 60 : 40
         audioWidthConstraint?.constant = isRegular ? 75 : 55
         playWidthConstraint?.constant = isRegular ? 55 : 40
+        updateAlternativesRowVisibility()
     }
 
     //*****************************************
@@ -643,6 +664,7 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
             alternativesStack.addArrangedSubview(makeChip(title: ChordSymbolFormatter.symbol(for: candidate, style: chordSymbolStyle)))
         }
         alternativesScroll.contentOffset = .zero
+        updateAlternativesRowVisibility()
     }
 
     //TODO: Tapping a chip should select that reading
