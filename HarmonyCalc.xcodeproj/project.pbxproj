@@ -49,6 +49,7 @@
 		72AED26E29780DF400FE24E2 /* DefinitionsVCTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72AED26D29780DF400FE24E2 /* DefinitionsVCTests.swift */; };
 		72B108852FED65A600C6DE89 /* Tonic in Frameworks */ = {isa = PBXBuildFile; productRef = 72B108842FED65A600C6DE89 /* Tonic */; };
 		72B1C0DE2FEC040000000002 /* TonicBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72B1C0DE2FEC040000000001 /* TonicBridge.swift */; };
+		72B1C0DE2FEC1F0000000002 /* SupplementalChordType.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72B1C0DE2FEC1F0000000001 /* SupplementalChordType.swift */; };
 		72B1C0DE2FEC050000000002 /* PitchClassSet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72B1C0DE2FEC050000000001 /* PitchClassSet.swift */; };
 		72B1C0DE2FEC060000000002 /* PitchClassSetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72B1C0DE2FEC060000000001 /* PitchClassSetTests.swift */; };
 		72B1C0DE2FEC070000000002 /* HarmonySession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72B1C0DE2FEC070000000001 /* HarmonySession.swift */; };
@@ -121,6 +122,7 @@
 		72A5E60A212490F500C52D45 /* NoteProtocols.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteProtocols.swift; sourceTree = "<group>"; };
 		72AED26D29780DF400FE24E2 /* DefinitionsVCTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DefinitionsVCTests.swift; sourceTree = "<group>"; };
 		72B1C0DE2FEC040000000001 /* TonicBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TonicBridge.swift; sourceTree = "<group>"; };
+		72B1C0DE2FEC1F0000000001 /* SupplementalChordType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupplementalChordType.swift; sourceTree = "<group>"; };
 		72B1C0DE2FEC050000000001 /* PitchClassSet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PitchClassSet.swift; sourceTree = "<group>"; };
 		72B1C0DE2FEC060000000001 /* PitchClassSetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PitchClassSetTests.swift; sourceTree = "<group>"; };
 		72B1C0DE2FEC070000000001 /* HarmonySession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HarmonySession.swift; sourceTree = "<group>"; };
@@ -263,6 +265,7 @@
 				722E471C2042598D00DAF987 /* HarmonyModel.swift */,
 				72B1C0DE2FEC070000000001 /* HarmonySession.swift */,
 				72B1C0DE2FEC040000000001 /* TonicBridge.swift */,
+				72B1C0DE2FEC1F0000000001 /* SupplementalChordType.swift */,
 				72B1C0DE2FEC050000000001 /* PitchClassSet.swift */,
 				72B1C0DE2FEC090000000001 /* ForteTable.swift */,
 				72B1C0DE2FEC0D0000000001 /* ChordSymbolFormatter.swift */,
@@ -450,6 +453,7 @@
 				72BE787520AC5AE600991D4F /* DefinitionsViewController.swift in Sources */,
 				722E471D2042598D00DAF987 /* HarmonyModel.swift in Sources */,
 				72B1C0DE2FEC040000000002 /* TonicBridge.swift in Sources */,
+				72B1C0DE2FEC1F0000000002 /* SupplementalChordType.swift in Sources */,
 				72B1C0DE2FEC070000000002 /* HarmonySession.swift in Sources */,
 				727E794E2829585F00471A55 /* OSLog+Extensions.swift in Sources */,
 				722E46EB2042593100DAF987 /* AppDelegate.swift in Sources */,

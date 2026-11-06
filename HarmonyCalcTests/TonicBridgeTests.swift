@@ -83,6 +83,23 @@ class TonicBridgeTests: XCTestCase {
         XCTAssertGreaterThan(tertianThirdCount(of: d11Sharp5), 5)
     }
 
+    // MARK: Supplemental chord types
+
+    func testSupplementalTypesDoNotDuplicateTonicTypes() {
+        let tonicIntervalSets = Set(ChordType.allCases.map { Set($0.intervals) })
+        for type in SupplementalChordType.active {
+            XCTAssertFalse(tonicIntervalSets.contains(Set(type.intervals)), "\(type.id) is already in Tonic")
+        }
+        XCTAssertEqual(Set(SupplementalChordType.all.map { $0.id }).count, SupplementalChordType.all.count, "duplicate supplemental id")
+        XCTAssertEqual(Set(SupplementalChordType.all.map { Set($0.intervals) }).count, SupplementalChordType.all.count, "duplicate supplemental intervals")
+    }
+
+    func testSupplementalReadingSpellsLikeTonic() {
+        let reading = ChordReading(root: NoteClass(.C), type: SupplementalChordType.all.first { $0.id == "maj_addSharp4" }!)
+        XCTAssertEqual(reading.noteClasses.map { $0.description }, ["C", "E", "G", "F♯"])
+        XCTAssertEqual(reading.quality, "(add♯4)")
+    }
+
     // MARK: TonalChordInversion
 
     func testTonalChordInversionMapsIndexToLabel() {

@@ -17,24 +17,28 @@ public struct HarmonyModel {
     let maxNotesInCollection: Int
     var maxNotes: Int { return min(maxNotesInCollection, 12) }
 
-    // Index tonal chords once by absolute pitch-class set for O(1) lookup.
-    private static let chordsByPitchClassMask: [Int: [Chord]] = {
-        let accidentals: [Accidental] = Accidental.allCases
-        var table: [Int: [Chord]] = [:]
-        for type in ChordType.allCases {
-            for accidental in accidentals {
-                for letter in Letter.allCases {
-                    let chord = Chord(NoteClass(letter, accidental: accidental), type: type)
-                    guard chord.noteClasses.count > type.intervals.count else { continue }
-                    let mask = HarmonyModel.pitchClassMask(of: chord.noteClasses.map { Int($0.canonicalNote.pitch.pitchClass) })
-                    table[mask, default: []].append(chord)
-                }
-            }
+    // Index tonal chords once by absolute pitch-class set for O(1) lookup: every Tonic chord type, then the supplemental types Tonic lacks.
+    private static let chordsByPitchClassMask: [Int: [ChordReading]] = {
+        let roots = Accidental.allCases.flatMap { accidental in Letter.allCases.map { NoteClass($0, accidental: accidental) } }
+        // Each entry pairs a reading with how many tones it should have; a reading whose spelling overflowed (a shiftUp past double accidentals) comes up short and is skipped.
+        let tonicReadings = ChordType.allCases.flatMap { type in
+            roots.map { (ChordReading(Chord($0, type: type)), type.intervals.count + 1) }
+        }
+        let supplementalReadings = SupplementalChordType.active.flatMap { type in
+            roots.map { (ChordReading(root: $0, type: type), type.intervals.count + 1) }
+        }
+
+        var table: [Int: [ChordReading]] = [:]
+        for (reading, expectedToneCount) in tonicReadings + supplementalReadings {
+            guard reading.noteClasses.count == expectedToneCount else { continue }
+            let mask = HarmonyModel.pitchClassMask(of: reading.noteClasses.map { Int($0.canonicalNote.pitch.pitchClass) })
+            table[mask, default: []].append(reading)
         }
         // Prefer the simplest chord type when several match the same pitch-class set.
-        let typeRank = Dictionary(uniqueKeysWithValues: ChordType.allCases.enumerated().map { ($1, $0) })
+        let typeIDs = ChordType.allCases.map { $0.rawValue } + SupplementalChordType.active.map { $0.typeID }
+        let typeRank = Dictionary(uniqueKeysWithValues: typeIDs.enumerated().map { ($1, $0) })
         for mask in table.keys {
-            table[mask]?.sort { (typeRank[$0.type] ?? 0, $0.root.intValue) < (typeRank[$1.type] ?? 0, $1.root.intValue) }
+            table[mask]?.sort { (typeRank[$0.typeID] ?? 0, $0.root.intValue) < (typeRank[$1.typeID] ?? 0, $1.root.intValue) }
         }
         return table
     }()
@@ -67,11 +71,11 @@ public struct HarmonyModel {
     private func rankedCandidates(from notes: [Note], pitchClasses: [PitchClass], usingSharps: Bool) -> (primary: ChordCandidate?, alternatives: [ChordCandidate]) {
         guard notes.count >= 2 else { return (nil, []) }
         let mask = HarmonyModel.pitchClassMask(of: pitchClasses.map { $0.rawValue })
-        guard let tonicChords = HarmonyModel.chordsByPitchClassMask[mask], !tonicChords.isEmpty else { return (nil, []) }
+        guard let readings = HarmonyModel.chordsByPitchClassMask[mask], !readings.isEmpty else { return (nil, []) }
         guard let bassPitchClass = notes.min()?.pitchClass else { return (nil, []) }
 
-        typealias ScoredChord = (chord: Chord, rootPC: PitchClass, thirdsCount: Double, spellingWeight: Int, offDirection: Int)
-        let allSpellings = tonicChords.compactMap { chord -> ScoredChord? in
+        typealias ScoredChord = (chord: ChordReading, rootPC: PitchClass, thirdsCount: Double, spellingWeight: Int, offDirection: Int)
+        let allSpellings = readings.compactMap { chord -> ScoredChord? in
             guard let rootPC = pitchClass(from: chord.root) else { return nil }
             return (chord, rootPC, tertianThirdCount(of: chord), spellingComplexity(of: chord), accidentalsAgainstDirection(of: chord, usingSharps: usingSharps))
         }
@@ -79,7 +83,7 @@ public struct HarmonyModel {
         // Among enharmonic spellings of the same root, keep the one that is simplest overall and best matches the collection's accidental direction (sharps vs flats).
         var scored: [ScoredChord] = []
         for spelling in allSpellings {
-            if let existing = scored.firstIndex(where: { $0.chord.type == spelling.chord.type && $0.rootPC == spelling.rootPC }) {
+            if let existing = scored.firstIndex(where: { $0.chord.typeID == spelling.chord.typeID && $0.rootPC == spelling.rootPC }) {
                 if (spelling.spellingWeight, spelling.offDirection) < (scored[existing].spellingWeight, scored[existing].offDirection) {
                     scored[existing] = spelling
                 }
@@ -88,7 +92,7 @@ public struct HarmonyModel {
             }
         }
 
-        // Drop degenerate over-spellings before ranking. Tonic's vocabulary includes altered types whose upper extensions are enharmonically identical to lower chord tones — e.g. ø7(♭5)(♯9)(♯11) where ♯9 = ♭3 and ♯11 = ♭5 as pitch classes.
+        // Drop degenerate over-spellings before ranking.
         let distinctPitchClasses = Set(pitchClasses).count
         let clean = scored.filter { $0.chord.noteClasses.count == distinctPitchClasses }
         let usable = clean.isEmpty ? scored : clean
@@ -116,7 +120,7 @@ public struct HarmonyModel {
             let inversionIndex = chordPitchClasses.firstIndex(of: bassPitchClass.rawValue) ?? 0
             return ChordCandidate(root: scored.rootPC,
                                   rootSpelling: scored.chord.root.description,
-                                  quality: scored.chord.type.description,
+                                  quality: scored.chord.quality,
                                   inversion: TonalChordInversion(inversionIndex: inversionIndex).rawValue)
         }
 

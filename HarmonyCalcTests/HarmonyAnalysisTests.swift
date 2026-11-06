@@ -73,18 +73,36 @@ class HarmonyAnalysisTests: XCTestCase {
         XCTAssertTrue(analysis.alternatives.contains { $0.root == .c && $0.quality == "6" })
     }
 
-    func testPerfectFifthDyadHasNoChordButPostTonal() {
+    func testPerfectFifthDyadIsPowerChordWithPostTonal() {
         let dyad = [makeNote(.c, 4), makeNote(.g, 4)]
         let analysis = harmonyModel.analyze(dyad)
 
-        // Two notes clear the >= 2 pitch-class bar, so post-tonal data is computed even though
-        // no tonal chord matches a bare interval.
-        XCTAssertNil(analysis.primary)
+        // The power chord is a supplemental type (Tonic has no dyads); post-tonal data is computed alongside it.
+        XCTAssertEqual(analysis.primary?.root, .c)
+        XCTAssertEqual(analysis.primary?.inversion, "Root")
+        XCTAssertEqual(analysis.primary.map { ChordSymbolFormatter.symbol(for: $0) }, "C5")
         XCTAssertTrue(analysis.alternatives.isEmpty)
         XCTAssertEqual(analysis.normalForm, [.g, .c])
         XCTAssertEqual(analysis.primeForm, [0, 5])
         XCTAssertEqual(analysis.intervalVector, [0, 0, 0, 0, 1, 0])
         XCTAssertEqual(analysis.forteName, "2-5")
+    }
+
+    func testPerfectFourthDyadIsInvertedPowerChord() {
+        let dyad = [makeNote(.g, 3), makeNote(.c, 4)]
+        let analysis = harmonyModel.analyze(dyad)
+
+        XCTAssertEqual(analysis.primary.map { ChordSymbolFormatter.symbol(for: $0) }, "C5")
+        XCTAssertEqual(analysis.primary?.inversion, "1st")
+    }
+
+    func testNonFifthDyadHasNoChord() {
+        let majorThird = [makeNote(.c, 4), makeNote(.e, 4)]
+        let analysis = harmonyModel.analyze(majorThird)
+
+        XCTAssertNil(analysis.primary)
+        XCTAssertTrue(analysis.alternatives.isEmpty)
+        XCTAssertEqual(analysis.forteName, "2-4")
     }
 
     func testOctaveDoublingsCollapseToSameChord() {
@@ -542,13 +560,34 @@ class HarmonyAnalysisTests: XCTestCase {
         XCTAssertTrue(analysis.alternatives.contains { $0.root == .c && $0.quality == "maj7(add13)" })
     }
 
-    func testAddSharpElevenTriadHasNoTonalReading() {
-        let cAddSharp11 = [makeNote(.c, 4), makeNote(.e, 4), makeNote(.g, 4), makeNote(.fSharp, 5)]
-        let analysis = harmonyModel.analyze(cAddSharp11)
+    func testAddSharpElevenTriadReadsAsAddSharpFour() {
+        let cAddSharp4 = [makeNote(.c, 4), makeNote(.e, 4), makeNote(.g, 4), makeNote(.fSharp, 5)]
+        let analysis = harmonyModel.analyze(cAddSharp4)
 
-        XCTAssertNil(analysis.primary)
+        XCTAssertEqual(analysis.primary?.root, .c)
+        XCTAssertEqual(analysis.primary?.inversion, "Root")
+        XCTAssertEqual(analysis.primary.map { ChordSymbolFormatter.symbol(for: $0) }, "C(add♯4)")
         XCTAssertTrue(analysis.alternatives.isEmpty)
         XCTAssertEqual(analysis.primeForm, [0, 1, 3, 7])
         XCTAssertEqual(analysis.forteName, "4-Z29")
+    }
+
+    func testMinorSixNineIsAnAlternativeToFullerThirdStack() {
+        // C-E♭-G-A-D: Aø7(add11) stacks four thirds, Cm6/9 only three, so the half-diminished reading wins.
+        let cm69 = [makeNote(.c, 4), makeNote(.dSharp, 4), makeNote(.g, 4), makeNote(.a, 4), makeNote(.d, 5)]
+        let analysis = harmonyModel.analyze(cm69, usingSharps: false)
+
+        XCTAssertEqual(analysis.primary.map { ChordSymbolFormatter.symbol(for: $0) }, "Aø7(add11)")
+        XCTAssertEqual(analysis.primary?.inversion, "1st")
+        XCTAssertTrue(analysis.alternatives.contains { $0.root == .c && $0.quality == "m(add6)(add9)" && $0.inversion == "Root" })
+    }
+
+    func testLydianAugmentedChordIsRecognized() {
+        let cMaj7Sharp5AddSharp11 = [makeNote(.c, 4), makeNote(.e, 4), makeNote(.gSharp, 4), makeNote(.b, 4), makeNote(.fSharp, 5)]
+        let analysis = harmonyModel.analyze(cMaj7Sharp5AddSharp11)
+
+        let allCandidates = ([analysis.primary].compactMap { $0 }) + analysis.alternatives
+        XCTAssertTrue(allCandidates.contains { $0.root == .c && $0.quality == "maj7(♯5)(add♯11)" },
+                      "got \(allCandidates.map { ChordSymbolFormatter.symbol(for: $0) })")
     }
 }
