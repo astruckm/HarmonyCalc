@@ -15,6 +15,20 @@ protocol SpelledChord {
 
 extension Chord: SpelledChord {}
 
+extension ChordType {
+    /// Standard-style quality: Tonic 2.1.2's `description`, corrected where that's wrong.
+    var quality: String {
+        switch self {
+        case .maj9_sharp5:
+            return "maj9(♯5)"
+        case .min_maj_flat9:
+            return "mMaj7(♭9)"
+        default:
+            return description
+        }
+    }
+}
+
 /// One spelled reading in `HarmonyModel`'s chord table, from either a Tonic `ChordType` or a `SupplementalChordType`.
 struct ChordReading: SpelledChord {
     let root: NoteClass
@@ -28,7 +42,7 @@ struct ChordReading: SpelledChord {
         root = chord.root
         noteClasses = chord.noteClasses
         typeID = chord.type.rawValue
-        quality = chord.type.description
+        quality = chord.type.quality
     }
 
     /// Spells `type` up from `root` the way Tonic spells its own chords.

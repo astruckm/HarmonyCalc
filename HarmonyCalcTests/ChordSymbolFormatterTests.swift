@@ -38,7 +38,7 @@ class ChordSymbolFormatterTests: XCTestCase {
             ("maj9(♯11)", "CΔ9(♯11)"),
             ("maj13sus4", "CΔ13sus4"),
             ("mMaj7", "C−Δ7"),
-            ("mMaj(♭9)", "C−Δ(♭9)"),
+            ("mMaj7(♭9)", "C−Δ7(♭9)"),
             ("7", "C7"),
             ("7sus4", "C7sus4"),
             ("°7", "C°7"),

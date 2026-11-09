@@ -100,6 +100,24 @@ class TonicBridgeTests: XCTestCase {
         XCTAssertEqual(reading.quality, "(add♯4)")
     }
 
+    // MARK: ChordType.quality
+
+    func testQualityCorrectsMislabeledSharpFiveNinth() {
+        XCTAssertEqual(ChordReading(cChord(.maj9_sharp5)).quality, "maj9(♯5)")
+        XCTAssertEqual(ChordReading(cChord(.maj9_sharp5_sharp11)).quality, "maj9(♯5)(♯11)")
+    }
+
+    func testQualityRestoresSeventhOnMinorMajorFlatNine() {
+        XCTAssertEqual(ChordReading(cChord(.min_maj_flat9)).quality, "mMaj7(♭9)")
+    }
+
+    func testQualityIsTonicDescriptionForOtherTypes() {
+        let corrected: Set<ChordType> = [.maj9_sharp5, .min_maj_flat9]
+        for type in ChordType.allCases where !corrected.contains(type) {
+            XCTAssertEqual(type.quality, type.description)
+        }
+    }
+
     // MARK: TonalChordInversion
 
     func testTonalChordInversionMapsIndexToLabel() {

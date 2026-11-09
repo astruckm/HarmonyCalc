@@ -590,4 +590,25 @@ class HarmonyAnalysisTests: XCTestCase {
         XCTAssertTrue(allCandidates.contains { $0.root == .c && $0.quality == "maj7(♯5)(add♯11)" },
                       "got \(allCandidates.map { ChordSymbolFormatter.symbol(for: $0) })")
     }
+
+    func testSharpFiveNinthIsNotLabeledWithSharpEleven() {
+        let cMaj9Sharp5 = [makeNote(.c, 4), makeNote(.e, 4), makeNote(.gSharp, 4), makeNote(.b, 4), makeNote(.d, 5)]
+        let analysis = harmonyModel.analyze(cMaj9Sharp5)
+
+        let allCandidates = ([analysis.primary].compactMap { $0 }) + analysis.alternatives
+        XCTAssertTrue(allCandidates.contains { $0.root == .c && $0.quality == "maj9(♯5)" },
+                      "got \(allCandidates.map { ChordSymbolFormatter.symbol(for: $0) })")
+        XCTAssertFalse(allCandidates.contains { $0.quality == "maj9(♯5)(♯11)" })
+    }
+
+    func testMinorMajorSeventhFlatNineKeepsItsSeventh() {
+        // C♯-E-G♯-C-D: pitch classes {0, 1, 2, 4, 8}.
+        let notes = [makeNote(.cSharp, 4), makeNote(.e, 4), makeNote(.gSharp, 4), makeNote(.c, 5), makeNote(.d, 5)]
+        let analysis = harmonyModel.analyze(notes)
+
+        let allCandidates = ([analysis.primary].compactMap { $0 }) + analysis.alternatives
+        XCTAssertTrue(allCandidates.contains { $0.root == .cSharp && $0.quality == "mMaj7(♭9)" },
+                      "got \(allCandidates.map { ChordSymbolFormatter.symbol(for: $0) })")
+        XCTAssertFalse(allCandidates.contains { $0.quality == "mMaj(♭9)" })
+    }
 }
