@@ -94,6 +94,20 @@ class TonicBridgeTests: XCTestCase {
         XCTAssertEqual(Set(SupplementalChordType.all.map { Set($0.intervals) }).count, SupplementalChordType.all.count, "duplicate supplemental intervals")
     }
 
+    func testEverySupplementalTypeIsReadOnItsOwnNotes() {
+        let harmonyModel = HarmonyModel(maxNotesInCollection: 88)
+        for type in SupplementalChordType.active {
+            // Voice the chord up from C4 (MIDI 60), so each interval lands at its own pitch.
+            let notes = ([0] + type.intervals.map { $0.semitones }).map { semitones in
+                makeNote(HarmonyCalc.PitchClass(rawValue: semitones % 12)!, 4 + semitones / 12)
+            }
+            let analysis = harmonyModel.analyze(notes)
+            let candidates = ([analysis.primary].compactMap { $0 }) + analysis.alternatives
+            XCTAssertTrue(candidates.contains { $0.root == .c && $0.quality == type.quality },
+                          "\(type.id): got \(candidates.map { ChordSymbolFormatter.symbol(for: $0) })")
+        }
+    }
+
     func testSupplementalReadingSpellsLikeTonic() {
         let reading = ChordReading(root: NoteClass(.C), type: SupplementalChordType.all.first { $0.id == "maj_addSharp4" }!)
         XCTAssertEqual(reading.noteClasses.map { $0.description }, ["C", "E", "G", "F♯"])

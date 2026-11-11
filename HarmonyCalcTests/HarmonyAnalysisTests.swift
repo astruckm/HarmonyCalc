@@ -611,4 +611,60 @@ class HarmonyAnalysisTests: XCTestCase {
                       "got \(allCandidates.map { ChordSymbolFormatter.symbol(for: $0) })")
         XCTAssertFalse(allCandidates.contains { $0.quality == "mMaj(♭9)" })
     }
+
+    // MARK: Supplemental omitted-tone and altered types
+
+    func testDominantShellReadsAsSeventhNoFive() {
+        let shell = [makeNote(.c, 3), makeNote(.e, 4), makeNote(.aSharp, 4)]
+        let analysis = harmonyModel.analyze(shell, usingSharps: false)
+
+        XCTAssertEqual(analysis.primary.map { ChordSymbolFormatter.symbol(for: $0) }, "C7(no5)")
+        XCTAssertEqual(analysis.primary?.inversion, "Root")
+    }
+
+    func testItalianSixthReadsAsFlatSixSeventhNoFive() {
+        // A♭-C-F♯: the Italian augmented sixth is enharmonically A♭7(no5).
+        let italianSixth = [makeNote(.gSharp, 3), makeNote(.c, 4), makeNote(.fSharp, 4)]
+        let analysis = harmonyModel.analyze(italianSixth, usingSharps: false)
+
+        XCTAssertEqual(analysis.primary.map { ChordSymbolFormatter.symbol(for: $0) }, "A♭7(no5)")
+    }
+
+    func testMinorSeventhShellReadsAsMinorSeventhNoFive() {
+        let shell = [makeNote(.c, 3), makeNote(.dSharp, 4), makeNote(.aSharp, 4)]
+        let analysis = harmonyModel.analyze(shell, usingSharps: false)
+
+        XCTAssertEqual(analysis.primary.map { ChordSymbolFormatter.symbol(for: $0) }, "Cm7(no5)")
+    }
+
+    func testMajorSeventhShellReadsAsMajorSeventhNoFive() {
+        let shell = [makeNote(.c, 3), makeNote(.e, 4), makeNote(.b, 4)]
+        let analysis = harmonyModel.analyze(shell)
+
+        XCTAssertEqual(analysis.primary.map { ChordSymbolFormatter.symbol(for: $0) }, "Cmaj7(no5)")
+    }
+
+    func testHendrixGripReadsAsSharpNineNoFive() {
+        let grip = [makeNote(.e, 2), makeNote(.gSharp, 3), makeNote(.d, 4), makeNote(.g, 4)]
+        let analysis = harmonyModel.analyze(grip)
+
+        XCTAssertEqual(analysis.primary.map { ChordSymbolFormatter.symbol(for: $0) }, "E7(♯9)(no5)")
+    }
+
+    func testMinorAddFourReadsOverSeventhSusTwo() {
+        let cmAdd4 = [makeNote(.c, 4), makeNote(.dSharp, 4), makeNote(.f, 4), makeNote(.g, 4)]
+        let analysis = harmonyModel.analyze(cmAdd4, usingSharps: false)
+
+        XCTAssertEqual(analysis.primary.map { ChordSymbolFormatter.symbol(for: $0) }, "Cm(add4)")
+        XCTAssertTrue(analysis.alternatives.contains { $0.root == .f && $0.quality == "7sus2" })
+    }
+
+    func testThirteenNoElevenIsStillOutrankedByFullerThirdStack() {
+        // Known ranking limit: tertianThirdCount stops at the missing 11th, so Am7(♭9)(11) still outranks C13(no11).
+        let c13 = [makeNote(.c, 3), makeNote(.e, 4), makeNote(.g, 4), makeNote(.aSharp, 4), makeNote(.d, 5), makeNote(.a, 5)]
+        let analysis = harmonyModel.analyze(c13, usingSharps: false)
+
+        XCTAssertEqual(analysis.primary.map { ChordSymbolFormatter.symbol(for: $0) }, "Am7(♭9)(11)")
+        XCTAssertTrue(analysis.alternatives.contains { $0.root == .c && $0.quality == "13(no11)" })
+    }
 }
