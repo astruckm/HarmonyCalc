@@ -19,6 +19,13 @@ struct SupplementalChordType: Hashable {
     /// The table-wide type identifier; namespaced so it can never collide with a `ChordType` raw value.
     var typeID: String { return "supplemental." + id }
 
+    /// Stack positions (letter distances above the root) the label explicitly omits: `(no5)` → the 5th, `(no11)` → the 11th.
+    /// Ranking steps over these instead of ending the stack of thirds there.
+    var omittedStackDistances: Set<Int> {
+        let omissions: [(label: String, distance: Int)] = [("(no5)", 4), ("(no11)", 3)]
+        return Set(omissions.filter { quality.contains($0.label) }.map { $0.distance })
+    }
+
     /// Every supplemental type, in ranking-tiebreak order (they sort after all of Tonic's types).
     static let all: [SupplementalChordType] = [
         SupplementalChordType(id: "five", intervals: [.P5], quality: "5"),

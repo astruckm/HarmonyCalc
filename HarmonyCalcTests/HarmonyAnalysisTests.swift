@@ -484,8 +484,8 @@ class HarmonyAnalysisTests: XCTestCase {
                    makeNote(.aSharp, 4), makeNote(.d, 5), makeNote(.a, 5)]
         let analysis = harmonyModel.analyze(c13)
 
-        XCTAssertEqual(analysis.primary?.root, .a)
-        XCTAssertTrue(analysis.primary?.quality.contains("m7") ?? false)
+        XCTAssertEqual(analysis.primary?.root, .c)
+        XCTAssertEqual(analysis.primary?.quality, "13(no11)")
 
         let allCandidates = ([analysis.primary].compactMap { $0 }) + analysis.alternatives
         for candidate in allCandidates {
@@ -659,12 +659,21 @@ class HarmonyAnalysisTests: XCTestCase {
         XCTAssertTrue(analysis.alternatives.contains { $0.root == .f && $0.quality == "7sus2" })
     }
 
-    func testThirteenNoElevenIsStillOutrankedByFullerThirdStack() {
-        // Known ranking limit: tertianThirdCount stops at the missing 11th, so Am7(♭9)(11) still outranks C13(no11).
+    func testThirteenNoElevenWinsOverItsBass() {
+        // The declared (no11) is stepped over, so C13(no11) ties Am7(♭9)(11) at six stacked tones and the C bass settles it.
         let c13 = [makeNote(.c, 3), makeNote(.e, 4), makeNote(.g, 4), makeNote(.aSharp, 4), makeNote(.d, 5), makeNote(.a, 5)]
         let analysis = harmonyModel.analyze(c13, usingSharps: false)
 
+        XCTAssertEqual(analysis.primary.map { ChordSymbolFormatter.symbol(for: $0) }, "C13(no11)")
+        XCTAssertEqual(analysis.primary?.inversion, "Root")
+        XCTAssertTrue(analysis.alternatives.contains { $0.root == .a && $0.quality == "m7(♭9)(11)" })
+    }
+
+    func testSameNotesOverABassReadAsAMinorSeventhFlatNineEleven() {
+        let aBass = [makeNote(.a, 2), makeNote(.c, 4), makeNote(.e, 4), makeNote(.g, 4), makeNote(.aSharp, 4), makeNote(.d, 5)]
+        let analysis = harmonyModel.analyze(aBass, usingSharps: false)
+
         XCTAssertEqual(analysis.primary.map { ChordSymbolFormatter.symbol(for: $0) }, "Am7(♭9)(11)")
-        XCTAssertTrue(analysis.alternatives.contains { $0.root == .c && $0.quality == "13(no11)" })
+        XCTAssertTrue(analysis.alternatives.contains { $0.root == .c && $0.quality == "13(no11)" && $0.inversion == "5th" })
     }
 }

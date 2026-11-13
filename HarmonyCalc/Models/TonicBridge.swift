@@ -11,6 +11,12 @@ import Tonic
 protocol SpelledChord {
     var root: NoteClass { get }
     var noteClasses: [NoteClass] { get }
+    /// Letter distances above the root (2 = 3rd, 4 = 5th, 3 = 11th, ...) that the chord's label explicitly omits, e.g. the 5th of `7(no5)`.
+    var omittedStackDistances: Set<Int> { get }
+}
+
+extension SpelledChord {
+    var omittedStackDistances: Set<Int> { return [] }
 }
 
 extension Chord: SpelledChord {}
@@ -37,12 +43,14 @@ struct ChordReading: SpelledChord {
     let typeID: String
     /// Standard-style quality, e.g. `maj7`.
     let quality: String
+    let omittedStackDistances: Set<Int>
 
     init(_ chord: Chord) {
         root = chord.root
         noteClasses = chord.noteClasses
         typeID = chord.type.rawValue
         quality = chord.type.quality
+        omittedStackDistances = []
     }
 
     /// Spells `type` up from `root` the way Tonic spells its own chords.
@@ -52,6 +60,7 @@ struct ChordReading: SpelledChord {
         noteClasses = [canonicalRoot.noteClass] + type.intervals.compactMap { canonicalRoot.shiftUp($0)?.noteClass }
         typeID = type.typeID
         quality = type.quality
+        omittedStackDistances = type.omittedStackDistances
     }
 }
 
@@ -87,7 +96,12 @@ func tertianThirdCount<C: SpelledChord>(of chord: C) -> Double {
     var count = 0.0
     var previous: NoteClass?
     for distance in stackDistances {
-        guard let noteClass = noteClassesByDistance[distance] else { break }
+        guard let noteClass = noteClassesByDistance[distance] else {
+            guard chord.omittedStackDistances.contains(distance) else { break }
+            // A stack position which is an explicit omission (the 5th of `7(no5)`, the 11th of `13(no11)`) is stepped over rather than ending the stack; it adds nothing itself, and the tone after it counts in full.
+            previous = nil
+            continue
+        }
         if let previous = previous {
             let semitones = (Int(noteClass.canonicalNote.pitch.pitchClass) - Int(previous.canonicalNote.pitch.pitchClass) + 12) % 12
             count += (semitones == 3 || semitones == 4) ? 1 : alteredThirdWeight

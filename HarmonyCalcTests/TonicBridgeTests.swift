@@ -132,6 +132,22 @@ class TonicBridgeTests: XCTestCase {
         }
     }
 
+    func testTertianThirdCountStepsOverDeclaredOmissions() {
+        // C-E-B♭: the (no5) gap is stepped over, so B♭ still counts; without the declaration the stack would end at E.
+        XCTAssertEqual(tertianThirdCount(of: supplementalCChord("dom7_no5")), 3)
+        // C-E-G-B♭-D-A: the (no11) gap is stepped over, so the 13th counts and the stack equals a full six-tone stack.
+        XCTAssertEqual(tertianThirdCount(of: supplementalCChord("dom13_no11")), 6)
+        // C-D♭-E-A-B♭: the 5th and 11th both missing, but only the 5th is declared, so the stack ends after the ♭9.
+        XCTAssertEqual(tertianThirdCount(of: supplementalCChord("dom13_flat9_no5")), 4)
+    }
+
+    func testTertianThirdCountStillStopsAtUndeclaredGaps() {
+        // 7(no3) declares no stepped-over position, so the stack ends at the missing 3rd.
+        XCTAssertEqual(tertianThirdCount(of: supplementalCChord("dom7_no3")), 1)
+        XCTAssertEqual(supplementalType("dom7_no3").omittedStackDistances, [])
+        XCTAssertEqual(supplementalType("dom13_no5_no11").omittedStackDistances, [4, 3])
+    }
+
     // MARK: TonalChordInversion
 
     func testTonalChordInversionMapsIndexToLabel() {
@@ -143,6 +159,17 @@ class TonicBridgeTests: XCTestCase {
         // There are seven cases, so the index cycles (e.g. a 7-note chord's 7th tone).
         XCTAssertEqual(TonalChordInversion(inversionIndex: 7).rawValue, "Root")
         XCTAssertEqual(TonalChordInversion(inversionIndex: 8).rawValue, "1st")
+    }
+
+    private func supplementalType(_ id: String) -> SupplementalChordType {
+        guard let type = SupplementalChordType.all.first(where: { $0.id == id }) else {
+            preconditionFailure("No supplemental type \(id)")
+        }
+        return type
+    }
+
+    private func supplementalCChord(_ id: String) -> ChordReading {
+        return ChordReading(root: NoteClass(.C), type: supplementalType(id))
     }
 
     private func cChord(_ type: ChordType) -> Chord {
