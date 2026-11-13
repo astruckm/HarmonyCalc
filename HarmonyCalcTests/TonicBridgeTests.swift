@@ -108,6 +108,32 @@ class TonicBridgeTests: XCTestCase {
         }
     }
 
+    func testRelabeledAlteredChordsWinOrStayAlternatives() {
+        // Each type voiced up from C4 in flats mode, with the reading expected first. Types whose own stack of thirds breaks at an
+        // undeclared gap (e.g. the missing 11th of 9(♭13)) still lose to a fuller stack on another root and stay alternatives.
+        let expectedPrimaries: [(id: String, primary: String)] = [
+            ("dom7_sharp5_sharp9", "C7(♯5)(♯9)"),
+            ("dom7_flat5_flat9", "C7(♭5)(♭9)"),
+            ("dom13_flat9_no11", "C13(♭9)(no11)"),
+            ("dom13_sharp9_no11", "C13(♯9)(no11)"),
+            ("dom7_flat9_no5", "C7(♭9)(no5)"),
+            ("dim_maj7", "C°maj7"),
+            ("dom7_sharp5_flat9", "B♭ø9"),
+            ("dom9_flat13", "A♭maj9(♯5)(♯11)"),
+            ("dom7_flat9_flat13", "A♭maj11(♯5)"),
+            ("min_maj7_add13", "Aø9"),
+        ]
+        let harmonyModel = HarmonyModel(maxNotesInCollection: 88)
+        for (id, primary) in expectedPrimaries {
+            let type = supplementalType(id)
+            let notes = ([0] + type.intervals.map { $0.semitones }).map { semitones in
+                makeNote(HarmonyCalc.PitchClass(rawValue: semitones % 12)!, 4 + semitones / 12)
+            }
+            let analysis = harmonyModel.analyze(notes, usingSharps: false)
+            XCTAssertEqual(analysis.primary.map { ChordSymbolFormatter.symbol(for: $0) }, primary, id)
+        }
+    }
+
     func testSupplementalReadingSpellsLikeTonic() {
         let reading = ChordReading(root: NoteClass(.C), type: SupplementalChordType.all.first { $0.id == "maj_addSharp4" }!)
         XCTAssertEqual(reading.noteClasses.map { $0.description }, ["C", "E", "G", "F♯"])

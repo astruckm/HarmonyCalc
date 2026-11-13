@@ -63,6 +63,18 @@ struct SupplementalChordType: Hashable {
         SupplementalChordType(id: "min_add9_no5", intervals: [.m3, .M9], quality: "m(add9)(no5)"),
         SupplementalChordType(id: "dom13_no5_no11", intervals: [.M3, .m7, .M9, .M13], quality: "13(no5)(no11)"),
         SupplementalChordType(id: "dom7_add13_no5", intervals: [.M3, .m7, .M13], quality: "7(add13)(no5)"),
+
+        // Alternate, perhaps better, readings for some collections that already had a reading.
+        SupplementalChordType(id: "dom7_sharp5_sharp9", intervals: [.M3, .A5, .m7, .A9], quality: "7(♯5)(♯9)"),
+        SupplementalChordType(id: "dom7_flat5_flat9", intervals: [.M3, .d5, .m7, .m9], quality: "7(♭5)(♭9)"),
+        SupplementalChordType(id: "dom7_sharp5_flat9", intervals: [.M3, .A5, .m7, .m9], quality: "7(♯5)(♭9)"),
+        SupplementalChordType(id: "dom9_flat13", intervals: [.M3, .P5, .m7, .M9, .m13], quality: "9(♭13)"),
+        SupplementalChordType(id: "dom7_flat9_flat13", intervals: [.M3, .P5, .m7, .m9, .m13], quality: "7(♭9)(♭13)"),
+        SupplementalChordType(id: "dom13_flat9_no11", intervals: [.M3, .P5, .m7, .m9, .M13], quality: "13(♭9)(no11)"),
+        SupplementalChordType(id: "dom13_sharp9_no11", intervals: [.M3, .P5, .m7, .A9, .M13], quality: "13(♯9)(no11)"),
+        SupplementalChordType(id: "dom7_flat9_no5", intervals: [.M3, .m7, .m9], quality: "7(♭9)(no5)"),
+        SupplementalChordType(id: "dim_maj7", intervals: [.m3, .d5, .M7], quality: "°maj7"),
+        SupplementalChordType(id: "min_maj7_add13", intervals: [.m3, .P5, .M7, .M13], quality: "mMaj7(add13)"),
     ]
 
     /// The supplemental types Tonic doesn't already define.
