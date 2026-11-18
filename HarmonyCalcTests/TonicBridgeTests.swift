@@ -134,6 +134,26 @@ class TonicBridgeTests: XCTestCase {
         }
     }
 
+    func testScaleHomeChordsWinOrStayAlternatives() {
+        // mMaj7(♭13) shares its notes with maj7(♯9) a major 3rd below, whose stack of thirds is unbroken, so it stays an alternative.
+        let expectedPrimaries: [(id: String, primary: String)] = [
+            ("min_maj7_flat13", "A♭maj7(♯9)"),
+            ("min_maj9_flat13", "CmMaj9(♭13)"),
+            ("maj9_flat13", "Cmaj9(♭13)"),
+            ("maj7_sharp9", "Cmaj7(♯9)"),
+            ("maj_add9_addSharp11", "C(add9)(add♯11)"),
+        ]
+        let harmonyModel = HarmonyModel(maxNotesInCollection: 88)
+        for (id, primary) in expectedPrimaries {
+            let type = supplementalType(id)
+            let notes = ([0] + type.intervals.map { $0.semitones }).map { semitones in
+                makeNote(HarmonyCalc.PitchClass(rawValue: semitones % 12)!, 4 + semitones / 12)
+            }
+            let analysis = harmonyModel.analyze(notes, usingSharps: false)
+            XCTAssertEqual(analysis.primary.map { ChordSymbolFormatter.symbol(for: $0) }, primary, id)
+        }
+    }
+
     func testSupplementalReadingSpellsLikeTonic() {
         let reading = ChordReading(root: NoteClass(.C), type: SupplementalChordType.all.first { $0.id == "maj_addSharp4" }!)
         XCTAssertEqual(reading.noteClasses.map { $0.description }, ["C", "E", "G", "F♯"])

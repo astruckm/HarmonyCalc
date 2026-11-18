@@ -35,6 +35,11 @@ struct SupplementalChordType: Hashable {
         SupplementalChordType(id: "maj7_sharp5_addSharp11", intervals: [.M3, .A5, .M7, .A11], quality: "maj7(♯5)(add♯11)"),
         SupplementalChordType(id: "min7_sharp11_flat13", intervals: [.m3, .P5, .m7, .A11, .m13], quality: "m7(♯11)(♭13)"),
         SupplementalChordType(id: "dom9_sharp11_flat13", intervals: [.M3, .P5, .m7, .M9, .A11, .m13], quality: "9(♯11)(♭13)"),
+        SupplementalChordType(id: "min_maj7_flat13", intervals: [.m3, .P5, .M7, .m13], quality: "mMaj7(♭13)"),
+        SupplementalChordType(id: "min_maj9_flat13", intervals: [.m3, .P5, .M7, .M9, .m13], quality: "mMaj9(♭13)"),
+        SupplementalChordType(id: "maj9_flat13", intervals: [.M3, .P5, .M7, .M9, .m13], quality: "maj9(♭13)"),
+        SupplementalChordType(id: "maj7_sharp9", intervals: [.M3, .P5, .M7, .A9], quality: "maj7(♯9)"),
+        SupplementalChordType(id: "maj_add9_addSharp11", intervals: [.M3, .P5, .M9, .A11], quality: "(add9)(add♯11)"),
 
         // Chords with a gap(s) in stack of 3rds.
         SupplementalChordType(id: "dom7_no5", intervals: [.M3, .m7], quality: "7(no5)"),
