@@ -135,5 +135,87 @@ final class MainVCTests: XCTestCase {
     }
 
     // TODO: testFlatSharpTapped changes all the chord labels text
+
+    // MARK: Alternate-reading chips
+
+    /// C-E-G-A: reads as C6 with an Am7/C alternative (or vice versa), so there's at least one chip
+    private func makeMainVCHoldingSixthChord() -> MainViewController {
+        let sut = makeMainVC()
+        sut.loadViewIfNeeded()
+        sut.session.add(makeNote(.c, 4))
+        sut.session.add(makeNote(.e, 4))
+        sut.session.add(makeNote(.g, 4))
+        sut.session.add(makeNote(.a, 4))
+        return sut
+    }
+
+    private func chips(_ sut: MainViewController) -> [UIButton] {
+        sut.alternativesStack.arrangedSubviews.compactMap { $0 as? UIButton }
+    }
+
+    func testTappingChipSwapsItsReadingIntoChordLabel() throws {
+        let sut = makeMainVCHoldingSixthChord()
+        let analysis = sut.session.analysis(usingSharps: sut.collectionUsesSharps)
+        let primary = try XCTUnwrap(analysis.primary)
+        let alternative = try XCTUnwrap(analysis.alternatives.first)
+        let chip = try XCTUnwrap(chips(sut).first)
+        let primaryText = sut.chord.text
+        let chipText = chip.configuration?.title
+
+        tap(chip)
+
+        XCTAssertEqual(sut.chord.text, chipText)
+        XCTAssertEqual(sut.inversion.text, alternative.inversion)
+        XCTAssertEqual(chip.configuration?.title, primaryText)
+        XCTAssertEqual(sut.displayedReadings.first, alternative)
+        // Display only: the analysis ranking is unchanged
+        XCTAssertEqual(sut.session.analysis(usingSharps: sut.collectionUsesSharps).primary, primary)
+    }
+
+    func testTappingSwappedChipRestoresPrimaryReading() throws {
+        let sut = makeMainVCHoldingSixthChord()
+        let primaryText = sut.chord.text
+        let chip = try XCTUnwrap(chips(sut).first)
+
+        tap(chip)
+        tap(chip)
+
+        XCTAssertEqual(sut.chord.text, primaryText)
+    }
+
+    func testChipSwapSurvivesFlatSharpToggle() throws {
+        let sut = makeMainVCHoldingSixthChord()
+        let chip = try XCTUnwrap(chips(sut).first)
+        tap(chip)
+        let shown = try XCTUnwrap(sut.displayedReadings.first)
+
+        tap(sut.flatSharp)
+
+        let shownAfterToggle = try XCTUnwrap(sut.displayedReadings.first)
+        XCTAssertEqual(shownAfterToggle.root, shown.root)
+        XCTAssertEqual(shownAfterToggle.quality, shown.quality)
+        XCTAssertEqual(shownAfterToggle.inversion, shown.inversion)
+    }
+
+    func testChipSwapSurvivesOctaveDoubling() throws {
+        let sut = makeMainVCHoldingSixthChord()
+        tap(try XCTUnwrap(chips(sut).first))
+        let swappedText = sut.chord.text
+
+        sut.session.add(makeNote(.e, 5))
+
+        XCTAssertEqual(sut.chord.text, swappedText)
+    }
+
+    func testChipSwapResetsWhenChordChanges() throws {
+        let sut = makeMainVCHoldingSixthChord()
+        tap(try XCTUnwrap(chips(sut).first))
+
+        sut.session.remove(makeNote(.a, 4))
+
+        let analysis = sut.session.analysis(usingSharps: sut.collectionUsesSharps)
+        XCTAssertEqual(sut.displayedReadings.first, analysis.primary)
+        XCTAssertEqual(sut.displayedReadings.count, 1 + analysis.alternatives.count)
+    }
 }
 

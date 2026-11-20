@@ -88,6 +88,8 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
     let audioOn = UIImage(named: "audio on black.png")
     let audioOff = UIImage(named: "audio off black.png")
     var defaults: Defaults = Defaults()
+    /// The analysis's chord readings in display order: the first fills the Chord label and the rest are chips.
+    private(set) var displayedReadings: [ChordCandidate] = []
 
     //*****************************************
     //NoteInputDelegate
@@ -617,9 +619,7 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
         let primeFormText: String
         let forteNameText: String
         let intervalVectorText: String
-        let chordText: String
-        let inversionText: String
-        var alternatives: [ChordCandidate] = []
+        var readings: [ChordCandidate] = []
 
         if session.pitchClasses.count > 1 {
             let analysis = session.analysis(usingSharps: usingSharps)
@@ -631,43 +631,73 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
             primeFormText = "(" + primeFormAsString.joined() + ")"
             forteNameText = analysis.forteName ?? " "
             intervalVectorText = "⟨" + analysis.intervalVector.map(String.init).joined() + "⟩"
-            alternatives = analysis.alternatives
-
             if let primary = analysis.primary {
-                chordText = ChordSymbolFormatter.symbol(for: primary, style: chordSymbolStyle)
-                inversionText = primary.inversion
-            } else {
-                chordText = " "
-                inversionText = " "
+                readings = [primary] + analysis.alternatives
             }
         } else {
             normalFormText = " "
             primeFormText = " "
             forteNameText = " "
             intervalVectorText = " "
-            chordText = " "
-            inversionText = " "
         }
 
         normalForm.text = normalFormText
         primeForm.text = primeFormText
         forteName.text = forteNameText
         intervalVector.text = intervalVectorText
-        chord.text = chordText
-        inversion.text = inversionText
-        updateAlternativeChips(alternatives)
+        displayedReadings = readingsKeepingDisplayOrder(readings)
+        updateChordLabels()
+        updateAlternativeChips()
     }
 
-    private func updateAlternativeChips(_ candidates: [ChordCandidate]) {
+    /// Carries a chip swap over to a fresh analysis when it has the same readings (e.g. after a ♯/♭ respelling
+    /// or an octave doubling), re-spelled as the new analysis spells them. Any other change resets to the analysis's order.
+    private func readingsKeepingDisplayOrder(_ readings: [ChordCandidate]) -> [ChordCandidate] {
+        guard displayedReadings.count == readings.count else { return readings }
+        func isSameReading(_ a: ChordCandidate, _ b: ChordCandidate) -> Bool {
+            a.root == b.root && a.quality == b.quality && a.inversion == b.inversion
+        }
+        var remaining = readings
+        var ordered: [ChordCandidate] = []
+        for shown in displayedReadings {
+            guard let index = remaining.firstIndex(where: { isSameReading($0, shown) }) else { return readings }
+            ordered.append(remaining.remove(at: index))
+        }
+        return ordered
+    }
+
+    private func updateChordLabels() {
+        if let shown = displayedReadings.first {
+            chord.text = ChordSymbolFormatter.symbol(for: shown, style: chordSymbolStyle)
+            inversion.text = shown.inversion
+        } else {
+            chord.text = " "
+            inversion.text = " "
+        }
+    }
+
+    private func updateAlternativeChips() {
         alternativesStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        for candidate in candidates {
-            alternativesStack.addArrangedSubview(makeChip(title: ChordSymbolFormatter.symbol(for: candidate, style: chordSymbolStyle)))
+        for (index, candidate) in displayedReadings.enumerated().dropFirst() {
+            let chip = makeChip(title: ChordSymbolFormatter.symbol(for: candidate, style: chordSymbolStyle))
+            chip.tag = index
+            alternativesStack.addArrangedSubview(chip)
         }
         alternativesScroll.contentOffset = .zero
         updateAlternativesRowVisibility()
     }
 
-    //TODO: Tapping a chip should select that reading
+    /// Swaps the tapped chip's reading into the Chord label; the reading it replaces takes the chip's place
+    @objc private func chipTapped(_ chip: UIButton) {
+        let index = chip.tag
+        guard displayedReadings.indices.contains(index), index > 0 else { return }
+        displayedReadings.swapAt(0, index)
+        // Retitle in place rather than rebuilding the chips, so the row keeps its scroll position
+        chip.configuration?.title = ChordSymbolFormatter.symbol(for: displayedReadings[index], style: chordSymbolStyle)
+        updateChordLabels()
+        UIAccessibility.post(notification: .announcement, argument: chord.text)
+    }
+
     private func makeChip(title: String) -> UIButton {
         var config = UIButton.Configuration.plain()
         config.title = title
@@ -687,6 +717,8 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
         // Keep chips at their natural width; the scroll view handles overflow
         chip.setContentHuggingPriority(.required, for: .horizontal)
         chip.setContentCompressionResistancePriority(.required, for: .horizontal)
+        chip.accessibilityHint = "Shows this reading as the chord"
+        chip.addTarget(self, action: #selector(chipTapped(_:)), for: .touchUpInside)
         return chip
     }
 
