@@ -32,6 +32,7 @@
 		7213F5A920AB07D000090B75 /* E5.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 7213F59120AB07D000090B75 /* E5.m4a */; };
 		7213F5AA20AB07D000090B75 /* C4.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 7213F59220AB07D000090B75 /* C4.m4a */; };
 		721E3A3E297AA72E006B0292 /* MainVCTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 721E3A3D297AA72E006B0292 /* MainVCTests.swift */; };
+		72C3A0012FF5000000000006 /* SettingsVCTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72C3A0012FF5000000000005 /* SettingsVCTests.swift */; };
 		722E46EB2042593100DAF987 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 722E46EA2042593100DAF987 /* AppDelegate.swift */; };
 		72B1C0DE2FEC1A0000000001 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72B1C0DE2FEC1A0000000002 /* SceneDelegate.swift */; };
 		722E46ED2042593100DAF987 /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 722E46EC2042593100DAF987 /* MainViewController.swift */; };
@@ -63,6 +64,7 @@
 		72B1C0DE2FEC0B0000000006 /* HarmonySessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72B1C0DE2FEC0B0000000005 /* HarmonySessionTests.swift */; };
 		72B911B8297514C900D7D1BF /* NoteTypesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72B911B7297514C900D7D1BF /* NoteTypesTests.swift */; };
 		72BE787520AC5AE600991D4F /* DefinitionsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72BE787420AC5AE600991D4F /* DefinitionsViewController.swift */; };
+		72C3A0012FF5000000000004 /* SettingsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72C3A0012FF5000000000003 /* SettingsViewController.swift */; };
 		72C71979206144D50055C742 /* NoteTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72C71978206144D50055C742 /* NoteTypes.swift */; };
 /* End PBXBuildFile section */
 
@@ -102,6 +104,7 @@
 		7213F59120AB07D000090B75 /* E5.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; path = E5.m4a; sourceTree = "<group>"; };
 		7213F59220AB07D000090B75 /* C4.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; path = C4.m4a; sourceTree = "<group>"; };
 		721E3A3D297AA72E006B0292 /* MainVCTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainVCTests.swift; sourceTree = "<group>"; };
+		72C3A0012FF5000000000005 /* SettingsVCTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsVCTests.swift; sourceTree = "<group>"; };
 		722C8B6B29751AB800F8549B /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		722E46E72042593100DAF987 /* HarmonyCalc.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HarmonyCalc.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		722E46EA2042593100DAF987 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -136,6 +139,7 @@
 		72B1C0DE2FEC0B0000000005 /* HarmonySessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HarmonySessionTests.swift; sourceTree = "<group>"; };
 		72B911B7297514C900D7D1BF /* NoteTypesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTypesTests.swift; sourceTree = "<group>"; };
 		72BE787420AC5AE600991D4F /* DefinitionsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DefinitionsViewController.swift; sourceTree = "<group>"; };
+		72C3A0012FF5000000000003 /* SettingsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewController.swift; sourceTree = "<group>"; };
 		72C71978206144D50055C742 /* NoteTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTypes.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -209,6 +213,7 @@
 				722E46EC2042593100DAF987 /* MainViewController.swift */,
 				724A3CF3204CD8DE008E5840 /* PianoView.swift */,
 				72BE787420AC5AE600991D4F /* DefinitionsViewController.swift */,
+				72C3A0012FF5000000000003 /* SettingsViewController.swift */,
 				726ECD0E209E8A3B000231BF /* UI Extensions.swift */,
 				72A5E60A212490F500C52D45 /* NoteProtocols.swift */,
 			);
@@ -228,6 +233,7 @@
 				72B1C0DE2FEC060000000001 /* PitchClassSetTests.swift */,
 				72B911B7297514C900D7D1BF /* NoteTypesTests.swift */,
 				721E3A3D297AA72E006B0292 /* MainVCTests.swift */,
+				72C3A0012FF5000000000005 /* SettingsVCTests.swift */,
 				724C6673298B5438003EBB58 /* TestHelpers.swift */,
 				722C8B6B29751AB800F8549B /* Info.plist */,
 			);
@@ -451,6 +457,7 @@
 				72B1C0DE2FEC090000000002 /* ForteTable.swift in Sources */,
 				72B1C0DE2FEC0D0000000002 /* ChordSymbolFormatter.swift in Sources */,
 				72BE787520AC5AE600991D4F /* DefinitionsViewController.swift in Sources */,
+				72C3A0012FF5000000000004 /* SettingsViewController.swift in Sources */,
 				722E471D2042598D00DAF987 /* HarmonyModel.swift in Sources */,
 				72B1C0DE2FEC040000000002 /* TonicBridge.swift in Sources */,
 				72B1C0DE2FEC1F0000000002 /* SupplementalChordType.swift in Sources */,
@@ -474,6 +481,7 @@
 				72B1C0DE2FEC0B0000000004 /* TonicBridgeTests.swift in Sources */,
 				72B1C0DE2FEC0B0000000006 /* HarmonySessionTests.swift in Sources */,
 				721E3A3E297AA72E006B0292 /* MainVCTests.swift in Sources */,
+				72C3A0012FF5000000000006 /* SettingsVCTests.swift in Sources */,
 				72AED26E29780DF400FE24E2 /* DefinitionsVCTests.swift in Sources */,
 				724C6672298B355E003EBB58 /* DefaultsTests.swift in Sources */,
 				72B911B8297514C900D7D1BF /* NoteTypesTests.swift in Sources */,

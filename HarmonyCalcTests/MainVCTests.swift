@@ -217,5 +217,43 @@ final class MainVCTests: XCTestCase {
         XCTAssertEqual(sut.displayedReadings.first, analysis.primary)
         XCTAssertEqual(sut.displayedReadings.count, 1 + analysis.alternatives.count)
     }
-}
 
+    // MARK: Settings
+
+    func testHidesNavigationBarWhenAppearing() {
+        let sut = makeMainVC()
+        let navigationController = UINavigationController(rootViewController: sut)
+        sut.loadViewIfNeeded()
+
+        sut.beginAppearanceTransition(true, animated: false)
+        sut.endAppearanceTransition()
+
+        XCTAssertTrue(navigationController.isNavigationBarHidden)
+    }
+
+    func testSettingsButtonPushesSettingsSharingDefaults() throws {
+        let sut = makeMainVC()
+        let navigationController = UINavigationController(rootViewController: sut)
+        sut.loadViewIfNeeded()
+
+        tap(sut.settingsButton)
+
+        let settings = try XCTUnwrap(navigationController.topViewController as? SettingsViewController)
+        XCTAssertTrue(settings.defaults === sut.defaults)
+    }
+
+    func testSettingsButtonPresentsSettingsWithDoneWhenNotInNavigationController() throws {
+        let sut = makeMainVC()
+        let window = UIWindow(frame: UIScreen.main.bounds)
+        window.rootViewController = sut
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+
+        tap(sut.settingsButton)
+
+        let presented = try XCTUnwrap(sut.presentedViewController as? UINavigationController)
+        let settings = try XCTUnwrap(presented.topViewController as? SettingsViewController)
+        XCTAssertTrue(settings.defaults === sut.defaults)
+        XCTAssertNotNil(settings.navigationItem.rightBarButtonItem)
+    }
+}

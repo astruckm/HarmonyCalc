@@ -37,7 +37,7 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
     private(set) var audioOnOff = UIButton(type: .custom)
     private(set) var reset = UIButton(type: .system)
     private let playButton = UIButton(type: .system)
-    private let settingsButton = UIButton(type: .system)
+    private(set) var settingsButton = UIButton(type: .system)
     private(set) var piano = PianoView()
 
     private let collectionsStack = UIStackView()
@@ -184,6 +184,11 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
 
         applyTraitBasedLayout()
         updateCollectionRowsLayout()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        navigationController?.setNavigationBarHidden(true, animated: animated)
     }
 
     override func viewWillLayoutSubviews() {
@@ -580,6 +585,15 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
     //MARK: Actions
     //*****************************************
     @objc func showSettings(_ sender: UIButton) {
+        let settings = SettingsViewController(defaults: defaults)
+        if let navigationController = navigationController {
+            navigationController.pushViewController(settings, animated: true)
+        } else {
+            settings.navigationItem.rightBarButtonItem = UIBarButtonItem(systemItem: .done, primaryAction: UIAction { [weak settings] _ in
+                settings?.dismiss(animated: true)
+            })
+            present(UINavigationController(rootViewController: settings), animated: true)
+        }
     }
 
     @objc func audioOnOff(_ sender: UIButton) {
