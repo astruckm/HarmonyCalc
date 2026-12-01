@@ -83,6 +83,24 @@ class Audio: NSObject {
         }
     }
     
+    /// Play loaded sounds one after another
+    /// - Parameters:
+    ///   - order: URLs of loaded sounds in the order to play them; any without a loaded player are skipped
+    ///   - interval: Seconds between note onsets
+    func playSoundsArpeggiated(in order: [URL], interval: TimeInterval = 0.3) {
+        let orderedPlayers = order.compactMap { players[$0] }
+        guard let firstPlayer = orderedPlayers.first else { return }
+        for player in orderedPlayers where player.isPlaying {
+            player.stop()
+            player.currentTime = 0
+            player.prepareToPlay()
+        }
+        let startTime = firstPlayer.deviceCurrentTime + 0.05
+        for (index, player) in orderedPlayers.enumerated() {
+            player.play(atTime: startTime + Double(index) * interval)
+        }
+    }
+
     func urlLookUp(of soundFileName: String) -> URL? {
         return Bundle.main.url(forResource: soundFileName, withExtension: "m4a")
     }

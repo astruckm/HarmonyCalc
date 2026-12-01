@@ -64,4 +64,23 @@ class ForteTableTests: XCTestCase {
                            "Key \(key) is unstable under PitchClassSet.primeForm (got \(recomputed))")
         }
     }
+
+    /// Every pitch-class set gets a Forte name under either convention, the same name under both, and the
+    /// conventions' prime forms differ for exactly the six set classes the table lists twice
+    func testEverySetIsNamedUnderBothConventions() {
+        var namesWherePrimeFormsDiffer = Set<String>()
+        for mask in 1..<(1 << 12) {
+            let pitchClasses = (0..<12).filter { mask & (1 << $0) != 0 }
+            guard pitchClasses.count >= 2 else { continue }
+            let rahn = PitchClassSet(pitchClasses, convention: .rahn).primeForm
+            let forte = PitchClassSet(pitchClasses, convention: .forte).primeForm
+            let rahnName = ForteTable.name(forPrimeForm: rahn)
+            XCTAssertNotNil(rahnName, "No Forte name for Rahn prime form \(rahn)")
+            XCTAssertEqual(ForteTable.name(forPrimeForm: forte), rahnName, "\(pitchClasses): Rahn \(rahn) vs Forte \(forte)")
+            if rahn != forte, let name = rahnName {
+                namesWherePrimeFormsDiffer.insert(name)
+            }
+        }
+        XCTAssertEqual(namesWherePrimeFormsDiffer, ["5-20", "6-Z29", "6-31", "7-Z18", "7-20", "8-26"])
+    }
 }

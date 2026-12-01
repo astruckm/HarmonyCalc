@@ -12,22 +12,33 @@
 
 import Foundation
 
+/// Which theorist's packing rule breaks ties between equally spanned rotations when finding normal form, and so prime form.
+/// The two disagree on only six set classes (5-20, 6-Z29, 6-31, 7-Z18, 7-20, 8-26). Raw values are stable so the choice can be persisted.
+enum SetClassConvention: String, CaseIterable {
+    /// John Rahn's rule (used by Straus): break ties packing toward the right, comparing first to second-to-last, then third-to-last, etc.
+    case rahn
+    /// Allen Forte's rule: break ties packing toward the left, comparing first to second, then first to third, etc.
+    case forte
+}
+
 struct PitchClassSet {
     let pitchClasses: [Int]
+    let convention: SetClassConvention
     // Created on init to ensure it's only computed once
     let normalForm: [Int]
 
-    init(_ pitchClasses: [Int]) {
+    init(_ pitchClasses: [Int], convention: SetClassConvention = .rahn) {
         self.pitchClasses = pitchClasses
-        self.normalForm = PitchClassSet.normalForm(of: pitchClasses)
+        self.convention = convention
+        self.normalForm = PitchClassSet.normalForm(of: pitchClasses, convention: convention)
     }
 
-    // The prime form (Rahn method): the most left-packed of the normal form or its inversion's normal form, transposed to begin on 0.
+    // The prime form: the most left-packed of the normal form or its inversion's normal form, transposed to begin on 0.
     var primeForm: [Int] {
         guard normalForm.count >= 2 else { return [] }
 
         let original = PitchClassSet.transposedToZero(normalForm)
-        let invertedNormalForm = PitchClassSet(normalForm.map { PitchClassSet.mod12(-$0) }).normalForm
+        let invertedNormalForm = PitchClassSet(normalForm.map { PitchClassSet.mod12(-$0) }, convention: convention).normalForm
         let inversion = PitchClassSet.transposedToZero(invertedNormalForm)
         return PitchClassSet.moreLeftPacked(original, inversion)
     }
@@ -47,12 +58,13 @@ struct PitchClassSet {
 
     // MARK: - Helpers
 
-    // The rotation most packed to the left, comparing the interval from the first pitch class out to the last, then if there are ties, from the first to second-to-last, and so on.
+    // The rotation with the smallest span from the first pitch class to the last. Ties are broken per `convention`:
+    // Rahn compares first to second-to-last, then third-to-last, and so on; Forte compares first to second, then first to third, and so on.
     // A fully symmetric set is broken by choosing the lowest starting pitch class.
-    private static func normalForm(of pitchClasses: [Int]) -> [Int] {
+    private static func normalForm(of pitchClasses: [Int], convention: SetClassConvention) -> [Int] {
         let deduped = Array(Set(pitchClasses)).sorted()
         guard deduped.count >= 2 else { return [] }
-        return allRotations(of: deduped).min(by: moreCompact) ?? deduped
+        return allRotations(of: deduped).min { moreCompact($0, $1, convention: convention) } ?? deduped
     }
 
     private static func mod12(_ value: Int) -> Int {
@@ -76,9 +88,15 @@ struct PitchClassSet {
         return rotations
     }
 
-    // True when `a` is strictly more compact than `b`: compare the span from the first pitch class to the last, then to the second-to-last, etc.; ties among fully symmetric rotations fall back to the lower starting pitch class for a stable ordering.
-    private static func moreCompact(_ a: [Int], _ b: [Int]) -> Bool {
-        for offset in stride(from: a.count - 1, through: 1, by: -1) {
+    // True when `a` is strictly more compact than `b`: compare the span from the first pitch class to the last, then the remaining spans in `convention`'s order; ties among fully symmetric rotations fall back to the lower starting pitch class for a stable ordering.
+    private static func moreCompact(_ a: [Int], _ b: [Int], convention: SetClassConvention) -> Bool {
+        let last = a.count - 1
+        let tieBreakOffsets: [Int]
+        switch convention {
+        case .rahn: tieBreakOffsets = Array(stride(from: last - 1, through: 1, by: -1))
+        case .forte: tieBreakOffsets = Array(1..<last)
+        }
+        for offset in [last] + tieBreakOffsets {
             let spanA = mod12(a[offset] - a[0])
             let spanB = mod12(b[offset] - b[0])
             if spanA != spanB { return spanA < spanB }

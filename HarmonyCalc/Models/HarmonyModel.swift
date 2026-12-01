@@ -15,7 +15,7 @@ public struct HarmonyModel {
     //***************************************************
     
     let maxNotesInCollection: Int
-    var maxNotes: Int { return min(maxNotesInCollection, 12) }
+    var maxNotes: Int { return min(maxNotesInCollection, Defaults.maxNotesRange.upperBound) }
 
     // Index tonal chords once by absolute pitch-class set for O(1) lookup: every Tonic chord type, then the supplemental types Tonic lacks.
     private static let chordsByPitchClassMask: [Int: [ChordReading]] = {
@@ -48,12 +48,12 @@ public struct HarmonyModel {
         _ = HarmonyModel.chordsByPitchClassMask
     }
 
-    func analyze(_ notes: [Note], usingSharps: Bool = true) -> HarmonyAnalysis {
+    func analyze(_ notes: [Note], usingSharps: Bool = true, setClassConvention: SetClassConvention = .rahn) -> HarmonyAnalysis {
         let pitchClasses = notes.pitchClasses
         guard pitchClasses.count >= 2 else { return .empty }
 
         let (primary, alternatives) = rankedCandidates(from: notes, pitchClasses: pitchClasses, usingSharps: usingSharps)
-        let pitchClassSet = PitchClassSet(pitchClasses.map { $0.rawValue })
+        let pitchClassSet = PitchClassSet(pitchClasses.map { $0.rawValue }, convention: setClassConvention)
         let normalForm = pitchClassSet.normalForm.compactMap { PitchClass(rawValue: $0) }
         let primeForm = pitchClassSet.primeForm
         let intervalVector = pitchClassSet.intervalVector

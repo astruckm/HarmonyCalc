@@ -55,6 +55,7 @@
 		72B1C0DE2FEC060000000002 /* PitchClassSetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72B1C0DE2FEC060000000001 /* PitchClassSetTests.swift */; };
 		72B1C0DE2FEC070000000002 /* HarmonySession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72B1C0DE2FEC070000000001 /* HarmonySession.swift */; };
 		72B1C0DE2FEC080000000002 /* HarmonyAnalysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72B1C0DE2FEC080000000001 /* HarmonyAnalysis.swift */; };
+		72C3A0012FF5000000000002 /* SettingsOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72C3A0012FF5000000000001 /* SettingsOptions.swift */; };
 		72B1C0DE2FEC090000000002 /* ForteTable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72B1C0DE2FEC090000000001 /* ForteTable.swift */; };
 		72B1C0DE2FEC0A0000000002 /* ForteTableTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72B1C0DE2FEC0A0000000001 /* ForteTableTests.swift */; };
 		72B1C0DE2FEC0D0000000002 /* ChordSymbolFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72B1C0DE2FEC0D0000000001 /* ChordSymbolFormatter.swift */; };
@@ -130,6 +131,7 @@
 		72B1C0DE2FEC060000000001 /* PitchClassSetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PitchClassSetTests.swift; sourceTree = "<group>"; };
 		72B1C0DE2FEC070000000001 /* HarmonySession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HarmonySession.swift; sourceTree = "<group>"; };
 		72B1C0DE2FEC080000000001 /* HarmonyAnalysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HarmonyAnalysis.swift; sourceTree = "<group>"; };
+		72C3A0012FF5000000000001 /* SettingsOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsOptions.swift; sourceTree = "<group>"; };
 		72B1C0DE2FEC090000000001 /* ForteTable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForteTable.swift; sourceTree = "<group>"; };
 		72B1C0DE2FEC0A0000000001 /* ForteTableTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForteTableTests.swift; sourceTree = "<group>"; };
 		72B1C0DE2FEC0D0000000001 /* ChordSymbolFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordSymbolFormatter.swift; sourceTree = "<group>"; };
@@ -252,6 +254,7 @@
 			isa = PBXGroup;
 			children = (
 				72B1C0DE2FEC080000000001 /* HarmonyAnalysis.swift */,
+				72C3A0012FF5000000000001 /* SettingsOptions.swift */,
 				72C71978206144D50055C742 /* NoteTypes.swift */,
 			);
 			path = "Custom Types";
@@ -454,6 +457,7 @@
 				725A2FC2212B94BE00B64C21 /* Defaults.swift in Sources */,
 				72B1C0DE2FEC050000000002 /* PitchClassSet.swift in Sources */,
 				72B1C0DE2FEC080000000002 /* HarmonyAnalysis.swift in Sources */,
+				72C3A0012FF5000000000002 /* SettingsOptions.swift in Sources */,
 				72B1C0DE2FEC090000000002 /* ForteTable.swift in Sources */,
 				72B1C0DE2FEC0D0000000002 /* ChordSymbolFormatter.swift in Sources */,
 				72BE787520AC5AE600991D4F /* DefinitionsViewController.swift in Sources */,

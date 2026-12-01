@@ -256,4 +256,123 @@ final class MainVCTests: XCTestCase {
         XCTAssertTrue(settings.defaults === sut.defaults)
         XCTAssertNotNil(settings.navigationItem.rightBarButtonItem)
     }
+
+    // MARK: Applying settings
+
+    /// What happens when coming back from Settings
+    private func reappear(_ sut: MainViewController) {
+        sut.beginAppearanceTransition(true, animated: false)
+        sut.endAppearanceTransition()
+    }
+
+    func testQuickTogglesAndSettingsShareOneSource() {
+        let sut = makeMainVC()
+        sut.loadViewIfNeeded()
+
+        // Changed in Settings → main screen follows when it reappears
+        sut.defaults.writeAudioSetting(true)
+        sut.defaults.writeCollectionUsesSharps(true)
+        reappear(sut)
+        XCTAssertTrue(sut.audioIsOn)
+        XCTAssertEqual(sut.audioOnOff.imageView?.image, sut.audioOn)
+        XCTAssertTrue(sut.collectionUsesSharps)
+
+        // Changed on the main screen → persisted for Settings to read
+        tap(sut.audioOnOff)
+        tap(sut.flatSharp)
+        XCTAssertFalse(sut.defaults.readAudioSetting())
+        XCTAssertFalse(sut.defaults.readCollectionUsesSharps())
+    }
+
+    func testChordSymbolStyleSettingRestylesChordAndChips() throws {
+        let sut = makeMainVC()
+        sut.loadViewIfNeeded()
+        // C-E-G-B: Cmaj7
+        for pitchClass: PitchClass in [.c, .e, .g, .b] {
+            sut.session.add(makeNote(pitchClass, 4))
+        }
+        let shown = try XCTUnwrap(sut.displayedReadings.first)
+        XCTAssertEqual(sut.chord.text, ChordSymbolFormatter.symbol(for: shown, style: .standard))
+
+        sut.defaults.writeChordSymbolStyle(.symbolic)
+        reappear(sut)
+
+        XCTAssertEqual(sut.chordSymbolStyle, .symbolic)
+        XCTAssertEqual(sut.chord.text, ChordSymbolFormatter.symbol(for: shown, style: .symbolic))
+        let chipTitles = chips(sut).compactMap { $0.configuration?.title }
+        let expected = sut.displayedReadings.dropFirst().map { ChordSymbolFormatter.symbol(for: $0, style: .symbolic) }
+        XCTAssertEqual(chipTitles, expected)
+    }
+
+    func testSetClassConventionSettingChangesPrimeForm() {
+        let sut = makeMainVC()
+        sut.loadViewIfNeeded()
+        // 5-20
+        for pitchClass: PitchClass in [.c, .cSharp, .f, .fSharp, .gSharp] {
+            sut.session.add(makeNote(pitchClass, 4))
+        }
+        XCTAssertEqual(sut.primeForm.text, "(01568)")
+
+        sut.defaults.writeSetClassConvention(.forte)
+        reappear(sut)
+
+        XCTAssertEqual(sut.primeForm.text, "(01378)")
+        XCTAssertEqual(sut.forteName.text, "5-20")
+    }
+
+    func testMaxNotesSettingCapsHeldNotes() {
+        let sut = makeMainVC()
+        sut.loadViewIfNeeded()
+        XCTAssertEqual(sut.session.maxNotes, Defaults.defaultMaxNotes)
+
+        sut.defaults.writeMaxNotes(2)
+        reappear(sut)
+        sut.noteInput(sut.piano, noteOn: makeNote(.c, 4))
+        sut.noteInput(sut.piano, noteOn: makeNote(.e, 4))
+        sut.noteInput(sut.piano, noteOn: makeNote(.g, 4))
+
+        XCTAssertEqual(sut.session.maxNotes, 2)
+        XCTAssertEqual(sut.session.heldNotes, [makeNote(.c, 4), makeNote(.e, 4)])
+    }
+
+    func testPlaybackModeSettingIsApplied() {
+        let sut = makeMainVC()
+        sut.loadViewIfNeeded()
+        XCTAssertEqual(sut.playbackMode, .block)
+
+        sut.defaults.writePlaybackMode(.arpeggio)
+        reappear(sut)
+
+        XCTAssertEqual(sut.playbackMode, .arpeggio)
+    }
+
+    func testPostTonalSettingHidesSetTheory() throws {
+        let sut = makeMainVC()
+        sut.loadViewIfNeeded()
+        // primeFormButton → primeFormStack → set theory row → atonalStack
+        let atonalStack = try XCTUnwrap(sut.primeFormButton.superview?.superview?.superview)
+        XCTAssertTrue(sut.showsPostTonal)
+        XCTAssertEqual(atonalStack.alpha, 1)
+
+        sut.defaults.writeShowsPostTonal(false)
+        reappear(sut)
+
+        XCTAssertFalse(sut.showsPostTonal)
+        XCTAssertEqual(atonalStack.alpha, 0)
+        XCTAssertTrue(atonalStack.accessibilityElementsHidden)
+    }
+
+    func testPianoSettingsAreApplied() {
+        let sut = makeMainVC()
+        sut.loadViewIfNeeded()
+        XCTAssertTrue(sut.piano.showsNoteNames)
+        XCTAssertEqual(sut.piano.highlightColor, KeyHighlightColor.blue.color)
+
+        sut.defaults.writeShowsNoteNamesOnKeys(false)
+        sut.defaults.writeKeyHighlightColor(.orange)
+        reappear(sut)
+
+        XCTAssertFalse(sut.piano.showsNoteNames)
+        XCTAssertEqual(sut.piano.highlightColor, KeyHighlightColor.orange.color)
+    }
 }

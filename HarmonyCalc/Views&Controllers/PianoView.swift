@@ -82,6 +82,11 @@ class PianoView: UIView, NoteInputSource, NoteDisplaying {
         heldNoteLabels = labels
     }
 
+    /// Fill color for held keys
+    var highlightColor: UIColor = Colors.blueBlue { didSet { setNeedsDisplay() } }
+    /// Whether held keys show their note names
+    var showsNoteNames = true { didSet { setNeedsDisplay() } }
+
     //***************************************************
     //MARK: Touch events
     //***************************************************
@@ -179,6 +184,7 @@ class PianoView: UIView, NoteInputSource, NoteDisplaying {
             }
         }
         //Labels drawn after all keys so none is painted over; all share one baseline near the top
+        guard showsNoteNames else { return }
         for keyArea in keyAreas {
             guard let label = heldNoteLabels[keyArea.key] else { continue }
             drawNoteLabel(label, topX: keyArea.topX, topWidth: keyArea.topWidth)
@@ -249,7 +255,7 @@ class PianoView: UIView, NoteInputSource, NoteDisplaying {
     
     //Rendering helper functions
     private func fillBlackKey(_ path: UIBezierPath, keyWasTouched: Bool) {
-        if keyWasTouched { Colors.blueBlue.setFill() } else { UIColor.black.setFill() }
+        if keyWasTouched { highlightColor.setFill() } else { UIColor.black.setFill() }
         path.fill()
     }
     
@@ -274,7 +280,7 @@ class PianoView: UIView, NoteInputSource, NoteDisplaying {
     private func strokeAndFillPath(_ path: UIBezierPath, keyWasTouched: Bool) {
         path.lineWidth = 0.3
         UIColor.black.setStroke()
-        if keyWasTouched { Colors.blueBlue.setFill() } else { UIColor.white.setFill() }
+        if keyWasTouched { highlightColor.setFill() } else { UIColor.white.setFill() }
         path.fill()
         path.stroke()
     }

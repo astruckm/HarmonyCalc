@@ -81,10 +81,15 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
     //*****************************************
     //MARK: Properties
     //*****************************************
-    let session = HarmonySession(harmonyModel: HarmonyModel(maxNotesInCollection: 7))
-    var collectionUsesSharps = true
-    var chordSymbolStyle: ChordSymbolStyle = .standard
-    var audioIsOn = true
+    // Built for the largest allowed cap; the Max Notes setting lowers `session.maxNotes`
+    let session = HarmonySession(harmonyModel: HarmonyModel(maxNotesInCollection: Defaults.maxNotesRange.upperBound))
+    // Mirrors of the persisted settings, refreshed by applySettings()
+    private(set) var collectionUsesSharps = true
+    private(set) var chordSymbolStyle: ChordSymbolStyle = .standard
+    private(set) var setClassConvention: SetClassConvention = .rahn
+    private(set) var showsPostTonal = true
+    private(set) var audioIsOn = true
+    private(set) var playbackMode: PlaybackMode = .block
     let audioOn = UIImage(named: "audio on black.png")
     let audioOff = UIImage(named: "audio off black.png")
     var defaults: Defaults = Defaults()
@@ -97,8 +102,9 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
     let audioEngine = Audio.sharedInstance
 
     func noteInput(_ source: NoteInputSource, noteOn note: Note) {
+        // The session refuses notes past the Max Notes cap; don't sound those
+        guard session.add(note) else { return }
         playNote(note)
-        session.add(note)
     }
 
     func noteInput(_ source: NoteInputSource, noteOff note: Note) {
@@ -135,8 +141,13 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
     }
 
     func playAllNotes() {
-        if audioIsOn {
+        guard audioIsOn else { return }
+        switch playbackMode {
+        case .block:
             audioEngine.playSounds()
+        case .arpeggio:
+            let urls = session.sortedNotes.compactMap { audioEngine.urlLookUp(of: getSoundFileName(of: $0)) }
+            audioEngine.playSoundsArpeggiated(in: urls)
         }
     }
 
@@ -176,11 +187,7 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
         piano.backgroundColor = .darkGray
         reset.setTitle("Clear", for: .normal)
 
-        audioIsOn = defaults.readAudioSetting()
-        collectionUsesSharps = defaults.readCollectionUsesSharps()
-
-        let audioImage: UIImage? = audioIsOn ? audioOn : audioOff
-        audioOnOff.setImage(audioImage, for: .normal)
+        applySettings()
 
         applyTraitBasedLayout()
         updateCollectionRowsLayout()
@@ -189,6 +196,8 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         navigationController?.setNavigationBarHidden(true, animated: animated)
+        // Pick up anything changed in Settings
+        applySettings()
     }
 
     override func viewWillLayoutSubviews() {
@@ -596,11 +605,10 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
         }
     }
 
+    // The quick toggles write the setting, then refresh the screen the same way returning from Settings does
     @objc func audioOnOff(_ sender: UIButton) {
-        let audioOnOrOffImage = audioIsOn ? audioOff : audioOn
-        audioOnOff.setImage(audioOnOrOffImage, for: .normal)
-        audioIsOn.toggle()
-        defaults.writeAudioSetting(audioIsOn)
+        defaults.writeAudioSetting(!audioIsOn)
+        applySettings()
     }
 
     @objc func resetNotes(_ sender: UIButton) {
@@ -612,16 +620,40 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
     }
 
     @objc func switchFlatSharp(_ sender: UIButton) {
-        collectionUsesSharps.toggle()
-        defaults.writeCollectionUsesSharps(collectionUsesSharps)
-        piano.displayHeldNotes(session.noteLabels(usingSharps: collectionUsesSharps))
-        updateCollectionLabels(usingSharps: collectionUsesSharps)
+        defaults.writeCollectionUsesSharps(!collectionUsesSharps)
+        applySettings()
     }
 
     func resetNotes() {
         session.clear()
         piano.displayHeldNotes([:])
         audioEngine.players = [:]
+        updateCollectionLabels(usingSharps: collectionUsesSharps)
+    }
+
+    //*****************************************
+    //MARK: Settings
+    //*****************************************
+    /// Reads every setting from `defaults` and redraws whatever depends on them
+    func applySettings() {
+        audioIsOn = defaults.readAudioSetting()
+        audioOnOff.setImage(audioIsOn ? audioOn : audioOff, for: .normal)
+        playbackMode = defaults.readPlaybackMode()
+        collectionUsesSharps = defaults.readCollectionUsesSharps()
+        chordSymbolStyle = defaults.readChordSymbolStyle()
+        setClassConvention = defaults.readSetClassConvention()
+        session.maxNotes = defaults.readMaxNotes()
+        piano.highlightColor = defaults.readKeyHighlightColor().color
+        piano.showsNoteNames = defaults.readShowsNoteNamesOnKeys()
+
+        // Faded rather than hidden so the layout (and piano size) doesn't jump
+        showsPostTonal = defaults.readShowsPostTonal()
+        for view in [sectionDivider, atonalStack] {
+            view.alpha = showsPostTonal ? 1 : 0
+            view.accessibilityElementsHidden = !showsPostTonal
+        }
+
+        piano.displayHeldNotes(session.noteLabels(usingSharps: collectionUsesSharps))
         updateCollectionLabels(usingSharps: collectionUsesSharps)
     }
 
@@ -636,7 +668,7 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
         var readings: [ChordCandidate] = []
 
         if session.pitchClasses.count > 1 {
-            let analysis = session.analysis(usingSharps: usingSharps)
+            let analysis = session.analysis(usingSharps: usingSharps, setClassConvention: setClassConvention)
 
             let normalFormAsString = analysis.normalForm.map { pitchClassText($0.rawValue) }
             normalFormText = "[" + normalFormAsString.joined(separator: ",") + "]"

@@ -18,17 +18,23 @@ final class HarmonySession {
     private(set) var heldNotes: Set<Note> = []
     weak var observer: HarmonySessionObserver?
 
-    init(harmonyModel: HarmonyModel) {
-        self.harmonyModel = harmonyModel
+    /// How many notes can be held at once; starts at the model's cap and can be lowered or raised up to it.
+    /// Lowering it below the held count keeps the held notes but blocks new ones until enough are released.
+    var maxNotes: Int {
+        didSet { maxNotes = min(max(maxNotes, 1), harmonyModel.maxNotes) }
     }
 
-    var maxNotes: Int { return harmonyModel.maxNotes }
+    init(harmonyModel: HarmonyModel) {
+        self.harmonyModel = harmonyModel
+        self.maxNotes = harmonyModel.maxNotes
+    }
+
     var sortedNotes: [Note] { return heldNotes.sorted() }
     var pitchClasses: [PitchClass] { return heldNotes.pitchClasses }
 
     /// Full harmonic analysis of the held notes: the ranked tonal chord readings plus the post-tonal set-theory data (normal/prime form, interval vector, Forte name).
-    func analysis(usingSharps: Bool) -> HarmonyAnalysis {
-        return harmonyModel.analyze(sortedNotes, usingSharps: usingSharps)
+    func analysis(usingSharps: Bool, setClassConvention: SetClassConvention = .rahn) -> HarmonyAnalysis {
+        return harmonyModel.analyze(sortedNotes, usingSharps: usingSharps, setClassConvention: setClassConvention)
     }
 
     @discardableResult

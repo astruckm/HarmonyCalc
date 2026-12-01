@@ -34,6 +34,42 @@ final class HarmonySessionTests: XCTestCase {
         XCTAssertEqual(makeSession(maxNotesInCollection: 88).maxNotes, 12)
     }
 
+    func testSessionMaxNotesCanBeLoweredAndIsClampedToModel() {
+        let session = makeSession(maxNotesInCollection: 12)
+        session.maxNotes = 3
+        XCTAssertEqual(session.maxNotes, 3)
+        session.maxNotes = 20
+        XCTAssertEqual(session.maxNotes, 12)
+        session.maxNotes = 0
+        XCTAssertEqual(session.maxNotes, 1)
+    }
+
+    func testLoweringMaxNotesKeepsHeldNotesButBlocksNewOnes() {
+        let session = makeSession(maxNotesInCollection: 12)
+        session.add(makeNote(.c, 4))
+        session.add(makeNote(.e, 4))
+        session.add(makeNote(.g, 4))
+
+        session.maxNotes = 2
+
+        XCTAssertEqual(session.heldNotes.count, 3)
+        XCTAssertFalse(session.add(makeNote(.b, 4)))
+        session.remove(makeNote(.g, 4))
+        session.remove(makeNote(.e, 4))
+        XCTAssertTrue(session.add(makeNote(.b, 4)))
+    }
+
+    func testAnalysisUsesRequestedSetClassConvention() {
+        let session = makeSession()
+        // 5-20
+        for pitchClass: PitchClass in [.c, .cSharp, .f, .fSharp, .gSharp] {
+            session.add(makeNote(pitchClass, 4))
+        }
+        XCTAssertEqual(session.analysis(usingSharps: true).primeForm, [0, 1, 5, 6, 8])
+        XCTAssertEqual(session.analysis(usingSharps: true, setClassConvention: .forte).primeForm, [0, 1, 3, 7, 8])
+        XCTAssertEqual(session.analysis(usingSharps: true, setClassConvention: .forte).forteName, "5-20")
+    }
+
     // MARK: add / remove / clear + observer notifications
 
     func testAddInsertsNoteAndNotifiesObserver() {

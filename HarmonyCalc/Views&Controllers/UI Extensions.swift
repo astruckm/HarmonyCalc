@@ -27,4 +27,14 @@ struct Colors {
     static let rain = UIColor(red: 226/255, green: 235/255, blue: 240/255, alpha: 0.5)
 }
 
-
+extension KeyHighlightColor {
+    var color: UIColor {
+        switch self {
+        case .blue: return Colors.blueBlue
+        case .green: return UIColor(red: 52/255, green: 150/255, blue: 90/255, alpha: 1.0)
+        case .orange: return UIColor(red: 230/255, green: 126/255, blue: 34/255, alpha: 1.0)
+        case .purple: return UIColor(red: 131/255, green: 82/255, blue: 190/255, alpha: 1.0)
+        case .red: return UIColor(red: 205/255, green: 55/255, blue: 60/255, alpha: 1.0)
+        }
+    }
+}

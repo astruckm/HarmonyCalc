@@ -21,13 +21,21 @@ func makeNote(_ pitchClass: PitchClass, _ octave: Int, spelledAs preferredSpelli
 }
 
 class FakeUserDefaults: UserDefaultsProtocol {
-    var settings: [String: Bool] = [:]
+    var settings: [String: Any] = [:]
 
     func bool(forKey defaultName: String) -> Bool {
-        return settings[defaultName] ?? false
+        return settings[defaultName] as? Bool ?? false
     }
 
     func set(_ value: Bool, forKey defaultName: String) {
+        settings[defaultName] = value
+    }
+
+    func object(forKey defaultName: String) -> Any? {
+        return settings[defaultName]
+    }
+
+    func set(_ value: Any?, forKey defaultName: String) {
         settings[defaultName] = value
     }
 
