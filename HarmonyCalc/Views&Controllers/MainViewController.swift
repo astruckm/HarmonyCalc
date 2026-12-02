@@ -288,6 +288,8 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
         settingsButton.tintColor = .black
         settingsButton.setImage(UIImage(systemName: "gearshape"), for: .normal)
         settingsButton.accessibilityLabel = "Settings"
+        // Gear drawn at the trailing edge of its tap area so it lines up with the piano's edge
+        settingsButton.contentHorizontalAlignment = .trailing
         settingsButton.translatesAutoresizingMaskIntoConstraints = false
 
         let pairs: [(UIStackView, UIButton, UILabel)] = [
@@ -419,7 +421,7 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
         let playWidth = playButton.widthAnchor.constraint(lessThanOrEqualToConstant: 40)
 
         NSLayoutConstraint.activate([
-            controlsStack.trailingAnchor.constraint(equalTo: settingsButton.trailingAnchor),
+            settingsButton.trailingAnchor.constraint(equalTo: piano.trailingAnchor),
             settingsTop,
             settingsButton.widthAnchor.constraint(equalToConstant: 44),
             settingsButton.heightAnchor.constraint(equalToConstant: 44),

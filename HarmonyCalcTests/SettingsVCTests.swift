@@ -51,11 +51,14 @@ final class SettingsVCTests: XCTestCase {
         XCTAssertEqual(SettingsViewController.Section.audio.rows, [.sound, .playbackMode])
         XCTAssertEqual(SettingsViewController.Section.notation.rows, [.accidentals, .chordSymbolStyle])
         XCTAssertEqual(SettingsViewController.Section.theory.rows, [.showsPostTonal, .maxNotes, .setClassConvention])
-        XCTAssertEqual(SettingsViewController.Section.input.rows, [.inputMethod, .keyHighlightColor, .showsNoteNames])
-        // Every row appears exactly once
+        // Input Method is hidden while the piano is the only input
+        XCTAssertEqual(SettingsViewController.Section.input.rows, [.keyHighlightColor, .showsNoteNames])
+        // Every shown row appears exactly once
+        let hiddenRows: [SettingsViewController.Row] = [.inputMethod]
+        let shownRows = SettingsViewController.Row.allCases.filter { !hiddenRows.contains($0) }
         let allRows = SettingsViewController.Section.allCases.flatMap(\.rows)
-        XCTAssertEqual(allRows.count, SettingsViewController.Row.allCases.count)
-        for row in SettingsViewController.Row.allCases {
+        XCTAssertEqual(allRows.count, shownRows.count)
+        for row in shownRows {
             XCTAssertEqual(allRows.filter { $0 == row }.count, 1, "\(row)")
         }
     }
@@ -100,7 +103,6 @@ final class SettingsVCTests: XCTestCase {
         XCTAssertEqual(try control(UIStepper.self, for: .maxNotes).value, 5)
         XCTAssertEqual(try secondaryText(for: .maxNotes), "5")
         XCTAssertEqual(try control(UISegmentedControl.self, for: .setClassConvention).selectedSegmentIndex, 1)
-        XCTAssertEqual(try secondaryText(for: .inputMethod), "Piano")
         XCTAssertEqual(try secondaryText(for: .keyHighlightColor), "Green")
         XCTAssertFalse(try control(UISwitch.self, for: .showsNoteNames).isOn)
     }
@@ -171,6 +173,7 @@ final class SettingsVCTests: XCTestCase {
     }
 
     func testInputMethodRowPushesChoiceList() throws {
+        try XCTSkipIf(SettingsViewController.indexPath(for: .inputMethod) == nil, "Input Method row is hidden while the piano is the only input")
         let navigationController = UINavigationController(rootViewController: sut)
         let indexPath = try XCTUnwrap(SettingsViewController.indexPath(for: .inputMethod))
 

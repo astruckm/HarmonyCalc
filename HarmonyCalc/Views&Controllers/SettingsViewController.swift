@@ -33,7 +33,7 @@ final class SettingsViewController: UITableViewController {
             case .audio: return [.sound, .playbackMode]
             case .notation: return [.accidentals, .chordSymbolStyle]
             case .theory: return [.showsPostTonal, .maxNotes, .setClassConvention]
-            case .input: return [.inputMethod, .keyHighlightColor, .showsNoteNames]
+            case .input: return [.keyHighlightColor, .showsNoteNames] // TODO: add .inputMethod once guitar strings or other input method is added
             }
         }
     }
