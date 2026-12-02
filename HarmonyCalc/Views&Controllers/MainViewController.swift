@@ -646,11 +646,10 @@ class MainViewController: UIViewController, NoteInputDelegate, HarmonySessionObs
         piano.highlightColor = defaults.readKeyHighlightColor().color
         piano.showsNoteNames = defaults.readShowsNoteNamesOnKeys()
 
-        // Faded rather than hidden so the layout (and piano size) doesn't jump
+        // Hidden set theory collapses out of collectionsStack and the piano grows into the space
         showsPostTonal = defaults.readShowsPostTonal()
-        for view in [sectionDivider, atonalStack] {
-            view.alpha = showsPostTonal ? 1 : 0
-            view.accessibilityElementsHidden = !showsPostTonal
+        for view in [sectionDivider, atonalStack] where view.isHidden == showsPostTonal {
+            view.isHidden = !showsPostTonal
         }
 
         piano.displayHeldNotes(session.noteLabels(usingSharps: collectionUsesSharps))

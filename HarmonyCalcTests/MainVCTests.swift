@@ -358,8 +358,51 @@ final class MainVCTests: XCTestCase {
         reappear(sut)
 
         XCTAssertFalse(sut.showsPostTonal)
-        XCTAssertEqual(atonalStack.alpha, 0)
-        XCTAssertTrue(atonalStack.accessibilityElementsHidden)
+        XCTAssertTrue(atonalStack.isHidden)
+
+        sut.defaults.writeShowsPostTonal(true)
+        reappear(sut)
+
+        XCTAssertFalse(atonalStack.isHidden)
+    }
+
+    func testHidingSetTheoryGrowsPianoInPortrait() {
+        assertHidingSetTheoryGrowsPiano(verticalSizeClass: .regular)
+    }
+
+    func testHidingSetTheoryGrowsPianoInLandscape() {
+        assertHidingSetTheoryGrowsPiano(verticalSizeClass: .compact)
+    }
+
+    private func assertHidingSetTheoryGrowsPiano(verticalSizeClass: UIUserInterfaceSizeClass, line: UInt = #line) {
+        let (sut, window) = makeMainVCInWindow(verticalSizeClass: verticalSizeClass)
+        defer { window.isHidden = true }
+        let pianoHeight = sut.piano.bounds.height
+
+        sut.defaults.writeShowsPostTonal(false)
+        sut.applySettings() // Already on screen, so it won't get another viewWillAppear
+        sut.view.layoutIfNeeded()
+
+        XCTAssertGreaterThan(sut.piano.bounds.height, pianoHeight, line: line)
+    }
+
+    /// The main screen laid out in a window, optionally forced to a vertical size class (compact = phone landscape)
+    private func makeMainVCInWindow(verticalSizeClass: UIUserInterfaceSizeClass? = nil) -> (MainViewController, UIWindow) {
+        let sut = makeMainVC()
+        let container = UIViewController()
+        container.addChild(sut)
+        container.view.addSubview(sut.view)
+        sut.view.frame = container.view.bounds
+        sut.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        sut.didMove(toParent: container)
+        if let verticalSizeClass = verticalSizeClass {
+            container.setOverrideTraitCollection(UITraitCollection(verticalSizeClass: verticalSizeClass), forChild: sut)
+        }
+        let window = UIWindow(frame: UIScreen.main.bounds)
+        window.rootViewController = container
+        window.makeKeyAndVisible()
+        sut.view.layoutIfNeeded()
+        return (sut, window)
     }
 
     func testPianoSettingsAreApplied() {
